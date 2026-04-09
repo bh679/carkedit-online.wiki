@@ -1,1 +1,11 @@
-Welcome to the carkedit-online wiki!
+# carkedit-online Wiki
+
+Client-side documentation for [carkedit-online](https://github.com/bh679/carkedit-online) — the CarkedIt online card game web app.
+
+Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/carkedit-api/wiki). Cross-cutting architecture docs live in the [CarkedIt orchestrator wiki](https://github.com/bh679/CarkedIt/wiki).
+
+---
+
+## Features
+
+- [Touch Swipe Navigation](Touch-Swipe-Navigation) — swipe and drag gestures for card lists and full-screen previews (v1.06.0084)
