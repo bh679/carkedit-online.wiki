@@ -91,5 +91,6 @@ Useful for local development against a single carkedit-deploy instance.
 
 ## Related
 
+- [Deploy Recent Commits](Deploy-Recent-Commits) — the commit timeline panel shown directly below this table
 - [carkedit-deploy README](https://github.com/bh679/carkedit-deploy#readme) — full endpoint reference
 - [PR #7](https://github.com/bh679/carkedit-deploy/pull/7) — implementation
