@@ -21,6 +21,7 @@ Each `/versions` response is public, CORS-enabled (`Access-Control-Allow-Origin:
 ### Cell rendering
 
 Each cell shows:
+- **`#` link** — clicks through to the matching ref on GitHub. For Live/Staging (tag-based targets) this opens `https://github.com/bh679/<repo>/tree/v<version>`; for Dev (main-branch target) it opens `https://github.com/bh679/<repo>/commits/main`. Opens in a new tab.
 - **Cell text** — the **target** version (what the env is supposed to be running)
 - **Icon** — `✓` green when deployed equals target, `⚠` yellow when a deploy is currently running for that target, `✗` red on mismatch otherwise
 - **Hover/focus tooltip** — the **deployed** version (and ref + SHA when known)
