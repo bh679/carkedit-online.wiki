@@ -84,13 +84,15 @@ In-memory, 5-minute default. Override via `REPO_VERSION_CACHE_TTL_MS` on the dep
 
 ### Required env var on each box
 
-`GITHUB_TOKEN` (with `repo` scope) — required for the `carkedit-deploy` repo column because it is private. Without a token the timeline still renders for the other two repos and an error row is appended:
+`GITHUB_TOKEN` is required because `carkedit-deploy` is a private repo. Without a token, the timeline still renders for the other two repos and a red error row is appended:
 
 ```
 carkedit-deploy: api.github.com 404 for carkedit-deploy/commits
 ```
 
-The token also raises GitHub's anonymous rate limit (60/hr) to 5000/hr. The same token already powers the deploy column of the [Deploy Versions Table](Deploy-Versions-Table) — no new configuration.
+The same token powers the `deploy` column of the [Deploy Versions Table](Deploy-Versions-Table) — one token covers both panels.
+
+See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / staging / prod.
 
 ### Failure modes
 

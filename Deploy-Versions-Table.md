@@ -90,13 +90,9 @@ The deploy server fetches and caches these for 5 minutes (override via `REPO_VER
 
 ### Required env var on each box
 
-`GITHUB_TOKEN` (with `repo` scope) — required for the deploy column because `bh679/carkedit-deploy` is a private repo. Without it, the `deploy` column's `target` cell is `—`. Also raises GitHub rate limit from 60/hr to 5000/hr.
+`GITHUB_TOKEN` is required because the `deploy` column reads `bh679/carkedit-deploy`, which is private. Without it, the `deploy` column's `target` cell is `—`. The token also raises the GitHub rate limit from 60/hr to 5000/hr per box.
 
-Set in pm2:
-```bash
-pm2 set carkedit-deploy:GITHUB_TOKEN ghp_...
-pm2 reload carkedit-deploy --update-env
-```
+See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / staging / prod.
 
 ### Hostname overrides for non-prod testing
 
