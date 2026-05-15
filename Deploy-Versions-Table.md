@@ -25,6 +25,26 @@ Each cell shows:
 - **Icon** — `✓` green when deployed equals target, `⚠` yellow when a deploy is currently running for that target, `✗` red on mismatch otherwise
 - **Hover/focus tooltip** — the **deployed** version (and ref + SHA when known)
 
+### Per-environment PM2 health dot
+
+Each row also carries a coloured circle to the left of the env label, indicating PM2 process health on that environment's server. The dot rolls up the worst-case state of two PM2 apps:
+
+| Colour | Meaning |
+|---|---|
+| Green | Both `carkedit-deploy` and `carkedit-api` are `online` |
+| Yellow | One or more is in a transitional state (`launching` / `restarting` / `stopping`) — pulses |
+| Red | One or more is `stopped` / `errored` / missing from `pm2 jlist` |
+| Grey | Row is unreachable, or the env's deploy service predates the PM2 field |
+
+Hovering (or keyboard-focusing) the dot shows a tooltip listing each app's state:
+
+```
+carkedit-deploy: online
+carkedit-api: online
+```
+
+The data comes from `pm2 jlist` running on the same box as the deploy service, cached for 3 seconds in-memory.
+
 ### Target version source
 
 The target version differs per environment:
@@ -59,6 +79,11 @@ The deploy server fetches and caches these for 5 minutes (override via `REPO_VER
                 "target":   { "version": "0.02.0003", "kind": "main",  "fetchedAt": "..." } },
     "client": { "deployed": {...}, "target": {...} },
     "deploy": { "deployed": {...}, "target": {...} }
+  },
+  "pm2": {
+    "apps": { "carkedit-deploy": "online", "carkedit-api": "online" },
+    "overall": "green",
+    "fetchedAt": "2026-05-15T01:57:00Z"
   }
 }
 ```
@@ -93,4 +118,5 @@ Useful for local development against a single carkedit-deploy instance.
 
 - [Deploy Recent Commits](Deploy-Recent-Commits) — the commit timeline panel shown directly below this table
 - [carkedit-deploy README](https://github.com/bh679/carkedit-deploy#readme) — full endpoint reference
-- [PR #7](https://github.com/bh679/carkedit-deploy/pull/7) — implementation
+- [PR #7](https://github.com/bh679/carkedit-deploy/pull/7) — initial implementation
+- [PR #15](https://github.com/bh679/carkedit-deploy/pull/15) — per-row PM2 health dot
