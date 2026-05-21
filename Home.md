@@ -13,6 +13,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 - [Deploy Recent Commits](Deploy-Recent-Commits) — single chronological timeline of recent commits across all three repos with tag chips and Live/Staging/Dev badges, shown below the versions table on `/deploy.html` (carkedit-deploy v0.04.0000)
 - [Stats Page — Users Section](Stats-Page-Users-Section) — per-player demographics table on the stats dashboard with games played, total time, first/last game dates, and identity verification via hashed host IP and host user_id (v1.06.0184 / carkedit-api v0.02.0006)
 - [Stats Page — Filter Chips](Stats-Page-Filter-Chips) — counts on every filter button plus status / length / players chip rows with click-to-hide and a `Started` cycle option (v1.06.0186 / carkedit-api v0.02.0006)
+- [Stats Page — See All Pages](Stats-Page-See-All-Pages) — "See all" button beside Load more on Games + Survey Responses, opening dedicated full-page views at `/stats-games.html` and `/stats-surveys.html` with filter pass-through via URL (v1.06.0186)
 
 ---
 
