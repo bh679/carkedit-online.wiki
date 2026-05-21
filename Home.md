@@ -21,3 +21,4 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 
 - [Deployment — GitHub Token](Deployment-GitHub-Token) — what powers the private-repo reads on the deploy dashboard, plus the rotation procedure for dev / staging / prod.
 - [Deployment — Discord Webhooks](Deployment-Discord-Webhooks) — full setup for the deploy-success embeds and the PR-merge feed: Apache proxy rule, bearer token, GitHub Actions secret, env vars per tier, persistence model, and failure-mode table.
+- [Deployment — Required API Version](Deployment-Required-API-Version) — auto-stamped `requiredApiVersion` in `package.json` + chained client → api deploy when the live api is older than required (v1.06.0188 / carkedit-deploy v0.15.0001)

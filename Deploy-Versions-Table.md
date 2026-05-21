@@ -23,8 +23,12 @@ Each `/versions` response is public, CORS-enabled (`Access-Control-Allow-Origin:
 Each cell shows:
 - **`#` link** — clicks through to the matching ref on GitHub. For Live/Staging (tag-based targets) this opens `https://github.com/bh679/<repo>/tree/v<version>`; for Dev (main-branch target) it opens `https://github.com/bh679/<repo>/commits/main`. Opens in a new tab.
 - **Cell text** — the **target** version (what the env is supposed to be running)
-- **Icon** — `✓` green when deployed equals target, `⚠` yellow when a deploy is currently running for that target, `✗` red on mismatch otherwise
-- **Hover/focus tooltip** — the **deployed** version (and ref + SHA when known)
+- **Icon** — `✓` green when deployed equals target, `⚠` yellow when a deploy is currently running for that target *or* the api row is below the client's `requiredApiVersion`, `✗` red on mismatch otherwise
+- **Hover/focus tooltip** — the **deployed** version (and ref + SHA when known), plus `client requires API ≥ x.y.z` on the api column when the client row's `requiredApiVersion` exceeds the api deployed version
+
+### requiredApiVersion cross-row indicator
+
+When the client repo's `package.json` declares a `requiredApiVersion` ahead of the api row's deployed version, the api cell paints `⚠` (yellow) instead of `✗`, with the explanatory tooltip. This signals that a `Deploy client` click on that env will auto-deploy the api first (see [Deployment — Required API Version](Deployment-Required-API-Version)).
 
 ### Per-environment PM2 health dot
 
@@ -78,7 +82,7 @@ The deploy server fetches and caches these for 5 minutes (override via `REPO_VER
   "versions": {
     "api":    { "deployed": { "version": "0.02.0003", "deployedAt": "...", "ref": {...} },
                 "target":   { "version": "0.02.0003", "kind": "main",  "fetchedAt": "..." } },
-    "client": { "deployed": {...}, "target": {...} },
+    "client": { "deployed": {...}, "target": {...}, "requiredApiVersion": "0.02.0005" },
     "deploy": { "deployed": {...}, "target": {...} }
   },
   "pm2": {
@@ -88,6 +92,8 @@ The deploy server fetches and caches these for 5 minutes (override via `REPO_VER
   }
 }
 ```
+
+The `versions.client.requiredApiVersion` field is `null` for client commits that pre-date the auto-stamping mechanism, and a string like `"0.02.0005"` for newer commits. See [Deployment — Required API Version](Deployment-Required-API-Version) for the contract.
 
 ### Required env var on each box
 
@@ -114,6 +120,8 @@ Useful for local development against a single carkedit-deploy instance.
 ## Related
 
 - [Deploy Recent Commits](Deploy-Recent-Commits) — the commit timeline panel shown directly below this table
+- [Deployment — Required API Version](Deployment-Required-API-Version) — the cross-repo contract that drives the new ⚠ indicator
 - [carkedit-deploy README](https://github.com/bh679/carkedit-deploy#readme) — full endpoint reference
 - [PR #7](https://github.com/bh679/carkedit-deploy/pull/7) — initial implementation
 - [PR #15](https://github.com/bh679/carkedit-deploy/pull/15) — per-row PM2 health dot
+- [PR #62](https://github.com/bh679/carkedit-deploy/pull/62) — `requiredApiVersion` field + chained client → api deploy
