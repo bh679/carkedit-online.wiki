@@ -32,6 +32,8 @@ Shipped in [carkedit-deploy#62](https://github.com/bh679/carkedit-deploy/pull/62
 
 The hook never blocks a commit on lookup failure — if both the sibling and upstream fetch fail, the commit proceeds with whatever value was already in `package.json`.
 
+The same mechanism now also runs in `carkedit-deploy` (shipped in [carkedit-deploy#65](https://github.com/bh679/carkedit-deploy/pull/65)) — the deploy service's own `requiredApiVersion` field stays in lockstep with `carkedit-api` via an identical pre-commit hook and stamp script, so it doesn't drift either.
+
 ## How deploy enforcement works
 
 When `POST /api/admin/deploy/api/client` is called:
@@ -105,4 +107,5 @@ cd ~/Projects/CarkedIt/carkedit-online && npm run stamp-api-version
 - [Deployment — GitHub Token](Deployment-GitHub-Token) — token used by the deploy service to read the api repo's tags
 - [carkedit-deploy README](https://github.com/bh679/carkedit-deploy#readme) — endpoint reference
 - [carkedit-deploy#62](https://github.com/bh679/carkedit-deploy/pull/62) — consumer-side PR
-- [carkedit-online#243](https://github.com/bh679/carkedit-online/pull/243) — stamping-side PR
+- [carkedit-online#243](https://github.com/bh679/carkedit-online/pull/243) — stamping-side PR (carkedit-online)
+- [carkedit-deploy#65](https://github.com/bh679/carkedit-deploy/pull/65) — stamping-side PR (carkedit-deploy)
