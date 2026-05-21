@@ -2,30 +2,32 @@
 
 # Deployment — GitHub Token
 
-The `carkedit-deploy` service reads commits, tags, and `package.json` versions from `api.github.com` on every cache miss. One of the three repos it reads — `bh679/carkedit-deploy` itself — is **private**, so the service needs a GitHub Personal Access Token (PAT) to authenticate. This page covers initial setup, rotation, and verification across the three boxes.
+The `carkedit-deploy` service reads commits, tags, and `package.json` versions from `api.github.com` on every cache miss, and creates promotion tags on `dev` and `staging`. One of the three repos it reads — `bh679/carkedit-deploy` itself — is **private**, so the service needs a GitHub Personal Access Token (PAT) to authenticate. This page covers initial setup, rotation, and verification across the three boxes.
 
 ## Purpose
 
-The `GITHUB_TOKEN` env var is consumed by three modules in the deploy service:
+The `GITHUB_TOKEN` env var is consumed by four modules in the deploy service:
 
 - `src/commits.ts` — powers the [Deploy Recent Commits](Deploy-Recent-Commits) timeline.
 - `src/repo-versions.ts` — powers the `target` column of the [Deploy Versions Table](Deploy-Versions-Table).
 - `src/github-stats.ts` — powers the per-repo stats embedded in Discord merge notifications.
+- `src/tags.ts` — reads tag listings AND **creates new tag refs** for the [Deploy Promote Build](Deploy-Promote-Build) panel (the dev → staging and staging → prod buttons).
 
 Without a valid token:
 
-- All three modules degrade gracefully (other repos still render).
+- All read modules degrade gracefully (other repos still render).
 - The `carkedit-deploy` row/column shows an error or `—`.
 - Anonymous GitHub rate limit (60 req/hr/IP) replaces the authenticated limit (5000 req/hr/token), which is easy to exhaust at the 5-minute cache TTL.
+- **Promote-build buttons fail** with `github 401` / `github 403` per repo in the result list, since tag creation requires authenticated write access.
 
 ## Token type and scopes
 
 | Option | Scope / permission | Notes |
 |---|---|---|
-| Fine-grained PAT (recommended) | Repository access: only `bh679/carkedit-deploy`. Permissions: **Contents: Read** | Smallest possible blast radius. |
+| Fine-grained PAT (recommended) | Repository access: all 3 `bh679/carkedit-*` repos. Permissions: **Contents: Read and Write** | Write is required on all three repos so the Promote build panel can create `vs<version>` / `v<version>` tags. |
 | Classic PAT (fallback) | `repo` scope (full) | Works but grants more access than needed. |
 
-The token is **read-only**. It does not need write access to any repo. Set an expiry of 12 months or less and rotate before expiry.
+The token needs **Contents: Write** to create promotion tag refs from the Promote build panel. On environments that never run the promote-build flow (typically prod, since prod tags are created from staging), a read-only token still works for the existing reads — the panel will just surface a 403 per repo if anyone clicks the buttons. Set an expiry of 12 months or less and rotate before expiry.
 
 ## Where the token lives
 
