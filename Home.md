@@ -17,3 +17,4 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 ## Operations
 
 - [Deployment — GitHub Token](Deployment-GitHub-Token) — what powers the private-repo reads on the deploy dashboard, plus the rotation procedure for dev / staging / prod.
+- [Deployment — Discord Webhooks](Deployment-Discord-Webhooks) — full setup for the deploy-success embeds and the PR-merge feed: Apache proxy rule, bearer token, GitHub Actions secret, env vars per tier, persistence model, and failure-mode table.
