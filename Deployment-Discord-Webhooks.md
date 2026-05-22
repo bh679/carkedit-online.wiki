@@ -4,7 +4,7 @@
 
 The `carkedit-deploy` service drives two distinct Discord notification flows:
 
-- **Deploy-success embeds** — fire when `/api/admin/deploy/<target>` finishes a real deploy. One embed per success, posted to the channel matching the deploy's `ENV_TIER` (`live` / `staging` / `dev`).
+- **Deploy-success embeds** — fire when `/api/admin/deploy/<target>` finishes a real deploy. The first success in a release window POSTs a new embed; subsequent successes within the window (default 15 min) PATCH the same message to combine targets into a single "CarkedIt is live" embed with a row per target. The window is fresh per tier — see [Combined deploy notifications](#combined-deploy-notifications). Self-deploys (`target=deploy`) bypass the session and post a standalone embed to the dev channel.
 - **PR-merge feed** — fires when a PR is merged to `main` in any of the three repos. Posts a debounced (~60s) Discord embed listing the merged PRs and an enrichment chart of recent commit activity.
 
 This page documents the full setup on each tier — the GitHub Action workflow in each repo, the Apache reverse-proxy rule, the bearer token, the GitHub Actions secret, the Discord webhook URL env vars, and how they persist across reboots.
@@ -41,6 +41,22 @@ This page documents the full setup on each tier — the GitHub Action workflow i
 
 The deploy-success flow is similar but per-tier: each box's carkedit-deploy posts to `DISCORD_WEBHOOK_LIVE` / `_STAGING` / `_DEV` depending on its own `ENV_TIER`.
 
+### Combined deploy notifications
+
+A typical CarkedIt release tags both `carkedit-api` (e.g. `v0.02.0006`) and `carkedit-online` (e.g. `v1.06.0187`) at roughly the same time. Each repo's `deploy-production.yml` triggers carkedit-deploy independently, so historically the Discord channel would receive **two separate "is live" embeds** — one for the API, one for the client.
+
+To consolidate them, the deploy service maintains an in-memory **release session** per tier:
+
+1. The first deploy success in a window POSTs a new Discord webhook message with `?wait=true`, so Discord returns the message id.
+2. Each subsequent deploy success within the window (default 15 min from the first POST) **PATCHes the existing message** with a combined embed — title becomes `"CarkedIt is live"`, description lists each target with its version, and the fields show one row per target.
+3. After the window expires, the in-memory session resets — the next deploy POSTs a fresh message.
+
+Rare single-target releases (only the client tagged, for example) just stay as a single-target embed; the system detects the count at render time.
+
+`target=deploy` (self-deploys of the deploy service itself) bypass the session and post a standalone "Dev deploy: deploy @ vX" embed to the dev channel. They should never roll into a public release message.
+
+Tune via `DISCORD_SESSION_WINDOW_MS` (see the [env var table](#required-pieces)). To disable combining for debugging, set it to a tiny value (e.g. `100`).
+
 ## Required pieces
 
 | Piece | Where it lives | Notes |
@@ -53,6 +69,7 @@ The deploy-success flow is similar but per-tier: each box's carkedit-deploy post
 | `DISCORD_WEBHOOK_LIVE` env var | Prod box's env file | Production release announcement channel. |
 | `DISCORD_WEBHOOK_STAGING` env var | Staging box's env file | Staging "ready for QA" channel. |
 | `GITHUB_TOKEN` env var | Each box's env file | Powers the enrichment chart + Commits (3mo) + PRs merged fields. See [Deployment — GitHub Token](Deployment-GitHub-Token). |
+| `DISCORD_SESSION_WINDOW_MS` env var (optional) | Each box's env file | How long a deploy-success message stays open for combining additional successes via PATCH. Default `900000` (15 min). See [Combined deploy notifications](#combined-deploy-notifications). |
 
 ## Hosts
 
