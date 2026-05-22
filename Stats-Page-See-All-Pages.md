@@ -61,5 +61,6 @@ Both pages live behind the same admin gate as the dashboard.
 
 ## Related
 
+- [Stats Page — Games Summary Panel](Stats-Page-Games-Summary-Panel) — the KPI tiles + per-state row that sit above the games list on `stats-games.html`
 - [Stats Page — Filter Chips](Stats-Page-Filter-Chips) — the dashboard filter chips that get carried through to the See All pages
 - [Stats Page — Users Section](Stats-Page-Users-Section) — a sibling dashboard section that has its own See more affordance
