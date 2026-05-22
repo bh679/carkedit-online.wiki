@@ -80,6 +80,24 @@ Admin-only. Returns:
 
 The default `dev` filter is `nodev`. The aggregation uses a window-functioned CTE (`ROW_NUMBER() OVER (PARTITION BY LOWER(TRIM(display_name)) …)`) so that duplicate user display names don't multiply the player rows on the LEFT JOIN.
 
+## Drill-Down: Per-Player Games
+
+Click any row to expand it inline and reveal up to 100 games that player participated in, ordered by most-recent first. Each game shows date, host, player count, duration, and status — plus a **DEV** toggle that marks just that game `is_dev=1` (the same flow as the toggle on the main Games panel, just reachable without leaving the Users view).
+
+This is the safer alternative to a bulk "flag player as test" action: because two different real people can share a display name (the `⚠ N IPs` / `⚠ N accts` chips warn when this is suspected), per-game manual flagging avoids accidentally hiding real games belonging to someone who happens to share a name with a test account.
+
+Expand state is single-row — opening one row collapses the previously expanded one. The expanded games are cached client-side per `name_key`, so re-opening the same player is instant.
+
+### API
+
+The expansion uses the existing games endpoint with a new optional filter:
+
+```
+GET /api/carkedit/games?playerName=<lowercased-trimmed-name>&dev=all&limit=100
+```
+
+Admin-only. Reuses the standard `{ games, total }` response shape so the per-game DEV toggle reuses the existing `PATCH /api/carkedit/games/:id/dev` endpoint with no new wiring.
+
 ## Deployment Impact
 
 New required environment variable on the API:
