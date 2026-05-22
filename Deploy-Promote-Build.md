@@ -37,6 +37,8 @@ The three repos can carry different versions in a single batch — the api might
 
 Partial success is normal — if one repo's tag already exists, the other two still create successfully and the failure is shown inline rather than rolling back.
 
+The three tag pushes each trigger a deploy workflow that POSTs to `carkedit-deploy`. From v0.18.0000 those three near-simultaneous POSTs are served by a single FIFO queue inside `carkedit-deploy` rather than the first-wins / two-fail behaviour the old 409 rejection produced — see [Deploy Concurrent Deploys](Deploy-Concurrent-Deploys).
+
 ## Cross-repo dependency enforcement
 
 Tags created by this panel do **not** carry version-dependency information. The dependency between client and api versions is tracked in `package.json` via the `requiredApiVersion` field (see [Deployment — Required API Version](Deployment-Required-API-Version)). When a `vs<version>` client tag is later deployed to staging, the deploy service reads `requiredApiVersion` from that client tag's commit and chains an api deploy first if needed.
