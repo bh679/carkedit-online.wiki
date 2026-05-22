@@ -2,7 +2,7 @@
 
 # Deploy Promote Build
 
-A two-button panel on the deploy admin page that creates the `vs<version>` / `v<version>` tags used to promote a build from dev to staging, then staging to production. Each button is enabled only on the source environment for that promotion step.
+A three-button panel on the deploy admin page that handles the **reset → tag** workflow for promoting a build from dev to staging, then staging to production. The leftmost **Reset to main** button brings the current env back to its canonical ref (main on dev, latest `vs*` on staging, latest `v*` on prod); the two tag buttons then create the `vs<version>` / `v<version>` tags. Each tag button is enabled only on the source environment for that promotion step, and the staging tag (`vs`) additionally requires the dev server to be at `main` first.
 
 Live URL: [play.carkedit.com/deploy.html](https://play.carkedit.com/deploy.html) (admin sign-in required)
 
@@ -10,14 +10,19 @@ Live URL: [play.carkedit.com/deploy.html](https://play.carkedit.com/deploy.html)
 
 Each of the three carkedit repos (`carkedit-api`, `carkedit-online`, `carkedit-deploy`) versions independently — the version lives in each repo's `package.json` on `main`. Promotion to staging or production is gated by a git tag on each repo at the commit being promoted.
 
-The panel exposes two buttons:
+The panel exposes three buttons, in left-to-right workflow order:
 
 | Button | Available on | Action |
 |---|---|---|
-| **Tag for staging (vs…)** | dev only | Creates `vs<version>` tags on all 3 repos at `main` HEAD |
-| **Tag for production (v…)** | staging only | Creates `v<version>` tags on all 3 repos at `main` HEAD |
+| **Reset to main** | every env (when the env is not at its canonical ref) | Deploys each of api/client/deploy back to the env's canonical ref — `main` branch on dev, the latest `vs*` tag on staging, the latest `v*` tag on prod. Becomes **"Already at main"** (disabled) when there's nothing to reset. |
+| **Tag for staging (vs…)** | dev only, **and only when dev is currently at `main`** | Creates `vs<version>` tags on all 3 repos at `main` HEAD. |
+| **Tag for production (v…)** | staging only | Creates `v<version>` tags on all 3 repos at `main` HEAD. |
 
-Both buttons render on every environment. The one that doesn't apply is greyed out with a tooltip naming the required source env, so the workflow is visible everywhere without being clickable in the wrong place.
+All three buttons render on every environment in a single row. Buttons that don't apply are greyed out with a tooltip explaining why, so the workflow is visible everywhere without being clickable in the wrong place.
+
+### Why the VS button is gated on "dev at main"
+
+Server-side, the VS tag always lands on each repo's `main` HEAD (the route reads `package.json` from `main` directly — see [Click flow](#click-flow) step 3). But if the dev server is currently running an in-flight feature branch, what you've actually been testing on the dev box is not the thing you'd be shipping. So the UI now refuses to tag for staging until **api, client, and deploy are all deployed at the `main` branch** on dev — the same readiness check that powers the Reset button. The tooltip names the offending repos: e.g. _"Reset dev to main first — api not at main"_. The typical workflow is: click **Reset to main**, wait for the chain to complete (it deploys api → client → deploy in order; see [Deploy Concurrent Deploys](Deploy-Concurrent-Deploys)), then **Tag for staging** lights up.
 
 ### Tag naming
 
@@ -55,11 +60,11 @@ So this panel only writes git refs — the version-coupling contract travels wit
 
 ## Environment-tier matrix
 
-| Source env | Tag for staging (vs…) | Tag for production (v…) |
-|---|---|---|
-| dev | enabled | disabled — "Only available on the staging server" |
-| staging | disabled — "Only available on the dev server" | enabled |
-| prod | disabled — "Only available on the dev server" | disabled — "Only available on the staging server" |
+| Source env | Reset to main | Tag for staging (vs…) | Tag for production (v…) |
+|---|---|---|---|
+| dev | resets to `main` branch | enabled **only when dev is at main** — otherwise "Reset dev to main first — &lt;repos&gt; not at main" | disabled — "Only available on the staging server" |
+| staging | resets to latest `vs*` tag | disabled — "Only available on the dev server" | enabled |
+| prod | resets to latest `v*` tag | disabled — "Only available on the dev server" | disabled — "Only available on the staging server" |
 
 ## Technical Notes
 
