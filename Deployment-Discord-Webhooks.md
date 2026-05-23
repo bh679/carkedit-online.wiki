@@ -2,12 +2,15 @@
 
 # Deployment — Discord Webhooks
 
-The `carkedit-deploy` service drives two distinct Discord notification flows:
+Three distinct Discord notification flows. Two are driven by `carkedit-deploy`; one (the newest) is driven directly by `carkedit-api`:
 
-- **Deploy-success embeds** — fire when `/api/admin/deploy/<target>` finishes a real deploy. The first success in a release window POSTs a new embed; subsequent successes within the window (default 15 min) PATCH the same message to combine targets into a single "CarkedIt is live" embed with a row per target. The window is fresh per tier — see [Combined deploy notifications](#combined-deploy-notifications). Self-deploys (`target=deploy`) bypass the session and post a standalone embed to the dev channel.
-- **PR-merge feed** — fires when a PR is merged to `main` in any of the three repos. Posts a debounced (~60s) Discord embed listing the merged PRs and an enrichment chart of recent commit activity.
+- **Deploy-success embeds** *(carkedit-deploy)* — fire when `/api/admin/deploy/<target>` finishes a real deploy. The first success in a release window POSTs a new embed; subsequent successes within the window (default 15 min) PATCH the same message to combine targets into a single "CarkedIt is live" embed with a row per target. The window is fresh per tier — see [Combined deploy notifications](#combined-deploy-notifications). Self-deploys (`target=deploy`) bypass the session and post a standalone embed to the dev channel.
+- **PR-merge feed** *(carkedit-deploy)* — fires when a PR is merged to `main` in any of the three repos. Posts a debounced (~60s) Discord embed listing the merged PRs and an enrichment chart of recent commit activity.
+- **App-event embeds** *(carkedit-api)* — fire when a non-dev online game starts (leaves lobby), a non-dev game finishes (online via Colyseus, or local via `POST /api/carkedit/games`), or a new user account is created. See [App-event embeds](#app-event-embeds-carkedit-api).
 
 This page documents the full setup on each tier — the GitHub Action workflow in each repo, the Apache reverse-proxy rule, the bearer token, the GitHub Actions secret, the Discord webhook URL env vars, and how they persist across reboots.
+
+> **Common gotcha.** The deploy service and the api service read **different** env files. `carkedit-deploy` reads `/home/bitnami/server/.env-carkedit-deploy`. `carkedit-api` reads `/home/bitnami/server/carkedit-api/.env`. A webhook URL set in the deploy env file is **not** visible to the api process. Each flow needs its own var.
 
 ## Architecture
 
@@ -228,8 +231,76 @@ Merge any tiny PR (e.g. a version-bump PR) into `main` on any of the three repos
 
 The `notify-merge.yml` workflow is configured to **`exit 1`** on any HTTP ≥ 400 from the notify endpoint (it does **not** swallow errors silently). This is intentional — the workflow's only purpose is the Discord post, so a silent 404 would just hide regressions of this entire setup. If you ever see a green run with no Discord post, that's a bug in this safety net.
 
+## App-event embeds (carkedit-api)
+
+The third flow lives in `carkedit-api`, not `carkedit-deploy`. It posts when real gameplay or signup activity happens — distinct signal from "the deploy pipeline did something". Code lives in [`carkedit-api/src/services/discord/webhook.ts`](https://github.com/bh679/carkedit-api/blob/main/src/services/discord/webhook.ts); call sites are `GameRoom.startGame()`, `GameRoom.persistGameResults()`, the `POST /api/carkedit/games` route, and the two insert paths in `db/users.ts`.
+
+### Events
+
+| Event | Embed title | Trigger | Filter |
+|---|---|---|---|
+| Online game start | `Game started` | Phase transitions from `lobby` to `die_phase` in a Colyseus room | Skipped when `state.devMode === true` |
+| Online game finish | `Game finished` | `phase === "winner"` causes `persistGameResults()` to call `completeLiveGame()` | Skipped when `state.devMode === true` |
+| Local game finish | `Game finished` | Client batch-saves a shared-device game via `POST /api/carkedit/games` | Skipped when `is_dev === true` in payload |
+| New account | `New account` | First INSERT into `users` table (via `upsertUserFromFirebase` on first authed request, or via `createUser`) | None |
+
+Posts are fire-and-forget — a 5-second abort timeout, a `try/catch` at every call site, and the underlying poster never throws. A Discord outage cannot block a game starting, completing, or a user signing in.
+
+### Env var
+
+| Var | Where it lives | Notes |
+|---|---|---|
+| `DISCORD_APP_WEBHOOK_URL` | Each box's `/home/bitnami/server/carkedit-api/.env` | One URL per box. Dev + staging share the **CarkedIt Online - DevAPP** webhook (`#dev-updates` channel). Prod uses its own production webhook. If unset, every notify short-circuits with a `no webhook url configured; skipping discord post` debug log — no errors, no thrown exceptions. |
+
+The api service loads `.env` via `import "dotenv/config"` at process start, so changes need a `pm2 restart carkedit-api --update-env` to take effect.
+
+### Per-tier setup
+
+```bash
+# On each box, append to the carkedit-api env file (mode 600, owner bitnami):
+sudo -u bitnami bash -c 'cat >> /home/bitnami/server/carkedit-api/.env <<EOF
+
+# --- Discord app webhook (game/account lifecycle) ---
+DISCORD_APP_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>
+EOF'
+sudo chmod 600 /home/bitnami/server/carkedit-api/.env
+
+# Apply without losing pm2 state:
+pm2 restart carkedit-api --update-env
+pm2 save
+```
+
+`pm2 save` persists into `~/.pm2/dump.pm2` so the env survives `pm2 resurrect` on reboot.
+
+### Verification
+
+1. **Boot log** — `pm2 logs carkedit-api --lines 50 --nostream | grep "dotenv"` should show `injecting env (5) from .env` (or however many vars are in the file) on the most recent restart.
+2. **Synthetic notify** — fire a local-game-finish via curl:
+   ```bash
+   curl -sS -X POST https://<tier>.play.carkedit.com/api/carkedit/games \
+     -H 'Content-Type: application/json' \
+     -d '{"mode":"local","rounds":2,"players":[{"name":"webhook smoketest","score":1}],"hostName":"webhook smoketest","isDev":false}'
+   ```
+   If `DISCORD_APP_WEBHOOK_URL` is wired correctly, a `Game finished` embed lands in the configured channel within ~1 second.
+3. **Real game** — start any online game with two players outside dev mode. A `Game started` embed should appear when the host clicks Start.
+
+### Failure modes
+
+| Symptom | Likely cause |
+|---|---|
+| Real games happening, no Discord posts | `DISCORD_APP_WEBHOOK_URL` not set on the api `.env` (or set on the **deploy** `.env` by mistake — different file). Check `pm2 logs carkedit-api` for `no webhook url configured; skipping discord post`. |
+| Posts only for dev test games but not real ones | Inverted dev-mode filter — should not be possible from code, but worth checking `GameRoom.ts` if it ever happens. |
+| `webhook returned non-2xx (status=401)` log line | Webhook URL was revoked in Discord. Regenerate the webhook, paste the new URL into the env file, `pm2 restart --update-env`. |
+| `webhook returned non-2xx (status=429)` log line | Hitting Discord's rate limit (~30 req/60s/channel). Realistic load shouldn't trigger this; if it does, batching is the fix — not implemented yet. |
+| `webhook post failed: AbortError` log line | Network timeout to discord.com (5s). Usually transient. |
+
+### Why a separate webhook for prod
+
+Production game/account activity is signal-rich for the team but doesn't belong in the public release announcement channel that `DISCORD_WEBHOOK_LIVE` posts to. The app webhook on prod points at a private engineering channel; the deploy-success webhook still points at the public release channel.
+
 ## Related
 
 - [Deployment — GitHub Token](Deployment-GitHub-Token) — the same `GITHUB_TOKEN` powers the chart + stats enrichment on the merge embed.
 - [carkedit-deploy README — Optional env vars](https://github.com/bh679/carkedit-deploy#optional-env-vars) — full env-var table for the deploy service.
 - [carkedit-deploy/src/notifications/](https://github.com/bh679/carkedit-deploy/tree/main/src/notifications) — Discord embed builder, merge batcher, github-stats provider source.
+- [carkedit-api/src/services/discord/webhook.ts](https://github.com/bh679/carkedit-api/blob/main/src/services/discord/webhook.ts) — App-event embed builder + poster.
