@@ -52,8 +52,8 @@ Both pages live behind the same admin gate as the dashboard.
 ## Implementation notes
 
 - Pure client-side change — no api or DB changes. Both pages call the existing `GET /api/carkedit/games` and `GET /api/carkedit/surveys` endpoints with `limit=100&offset=…`.
-- The Games See All page does **not** include the inline expand-to-detail behaviour from the dashboard (player list, phase breakdown). Use the dashboard to inspect an individual game's detail.
-- Some rendering logic is intentionally duplicated between `js/dashboard.js` and the two new modules (`js/stats-games.js`, `js/stats-surveys.js`) rather than shared, to avoid a refactor of the 2100-line dashboard module.
+- The Games See All page now supports the same click-to-expand inline detail panel as the dashboard — see [Stats Page — Game Detail](Stats-Page-Game-Detail) for the shared component that backs both views (v1.06.0202).
+- Some rendering logic is still intentionally duplicated between `js/dashboard.js` and `js/stats-surveys.js` rather than shared. The game-detail rendering, in contrast, lives in `js/components/game-detail.js` and is consumed by both `dashboard.js` and `stats-games.js`.
 
 ## Shipped
 
