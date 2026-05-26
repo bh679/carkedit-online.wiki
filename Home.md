@@ -8,6 +8,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 
 ## Features
 
+- [Online Rejoin On Reload](Online-Rejoin-On-Reload) — accidental tab reloads during an online game restore the player into their seat, hand, and turn via Colyseus `reconnect` + `sessionStorage` token persistence, with card preload awaited so illustrations render on first paint (v1.07.0000 / carkedit-api v0.02.0012)
 - [Pitch Order](Pitch-Order) — pitching now starts with the player immediately after The Living Dead and wraps clockwise past the LD, both in multiplayer and offline scaffold (v1.06.0202 / carkedit-api v0.02.0011)
 - [Touch Swipe Navigation](Touch-Swipe-Navigation) — swipe and drag gestures for card lists and full-screen previews (v1.06.0084)
 - [Deploy Versions Table](Deploy-Versions-Table) — at-a-glance Live × Staging × Dev × {api, client, deploy} matrix at the top of `/deploy.html` showing target vs deployed version with ✓/⚠/✗ icons (v1.06.0179 / carkedit-deploy v0.01.0013)
