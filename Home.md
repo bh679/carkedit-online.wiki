@@ -8,6 +8,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 
 ## Features
 
+- [How to Play](How-to-Play) — standalone `/how-to-play` page linked from the menu; two tabs — Set Up a Game (3 steps with gold *Free Account Required* / green *No Account Required* badges + a video-call tip) and How It Works (the goal, three decks, four phases) — plus a "Start a Game" button that deep-links to the create-room screen via `?host=1` (v1.08.0011)
 - [Require Signup to Host](Require-Signup-to-Host) — hosting an online game requires a free account (Firebase sign-in, Host role), enforced server-side in `GameRoom.onCreate`; joining stays guest-free. Two-step lobby with an in-page Google / Email account flow and a profile button in the header; new accounts start nameless (v1.08.0009 / carkedit-api v0.02.0019)
 - [Online Rejoin On Reload](Online-Rejoin-On-Reload) — accidental tab reloads during an online game restore the player into their seat, hand, and turn via Colyseus `reconnect` + `sessionStorage` token persistence, with card preload awaited so illustrations render on first paint (v1.07.0000 / carkedit-api v0.02.0012)
 - [Pitch Order](Pitch-Order) — pitching now starts with the player immediately after The Living Dead and wraps clockwise past the LD, both in multiplayer and offline scaffold (v1.06.0202 / carkedit-api v0.02.0011)
