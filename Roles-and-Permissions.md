@@ -47,10 +47,12 @@ The `carkedit-deploy` service uses a separate bearer-token auth (the `.deploy-to
 - **Middleware:** `requireRole(min)` factory in `carkedit-api/src/middleware/auth.ts`, with `requireAdmin`/`requireQA`/`requireHost` convenience exports.
 - **Source of truth:** `carkedit-api/src/auth/roles.ts` — role enum + rank table + `hasRole()` helper.
 - **Frontend:** `js/components/admin-header.js` filters nav links by `opts.role` (callers pass `currentUser.role`; default `Admin` for back-compat with pages that haven't been updated yet).
+- **Host gate:** the "Host a game session" row is enforced at room creation by `GameRoom.onCreate` (`carkedit-api/src/rooms/hostAuth.ts`), which verifies the Firebase token and requires `hasRole(user, 'Host')`. Joining a room stays open to Players. See [Require Signup to Host](Require-Signup-to-Host).
 
 Shipped in carkedit-api v0.02.0008 / carkedit-online v1.06.0192.
 
 ## Related
 
+- [Require Signup to Host](Require-Signup-to-Host) — enforcement of the Host-tier "host a game session" permission at room creation.
 - [Deployment — Discord Webhooks](Deployment-Discord-Webhooks) — deploy bearer-token setup, now flagged as QA-tier privilege.
 - [Deployment — Required API Version](Deployment-Required-API-Version) — how the client gates itself to a minimum API version.
