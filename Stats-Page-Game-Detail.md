@@ -13,7 +13,7 @@ Each game row on either page is a clickable card. Clicking expands it inline (no
 | **Settings & Versions** | API + client version, game mode, round count, room code, full settings grid (enable flags, hand size, etc.) |
 | **Players** | One row per player with rank, score, and every card they played as a mini-card. Winning cards get a highlighted border. |
 | **Phases** | One tab per phase (Die / Live / Bye / Eulogy), each showing how many cards were played, how many rounds, and the cards themselves. Phase state colour-coded (active / past / pending / disabled). |
-| **Issues** | All issue reports filed for this game with their category, description, and an expandable error-log section. |
+| **Issues** | All issue reports filed for this game with their category, description, and an expandable error log. Captured errors are split into **Errors** (occurred during this game) and a muted, collapsed **Earlier errors — likely unrelated** section (occurred before the game started). |
 | **Debug** | Game ID, started/finished timestamps, duration, status, dev flag, room code, plus a **"Copy for Claude"** button that dumps a markdown snapshot to the clipboard for debugging. |
 
 Click the card again to collapse. Clicking any mini-card opens a full-screen card preview with prev/next navigation.
@@ -57,11 +57,25 @@ Each game row is a `.dashboard__card` with `onclick="window.dash.toggleGame('<id
 
 The expanded detail panel injects directly below the row's `dashboard__card-row`, scoped inside the same `.dashboard__card` container.
 
+### Error log relevance
+
+The client error logger ([`js/utils/error-monitor.js`](https://github.com/bh679/carkedit-online/blob/main/js/utils/error-monitor.js)) keeps a session-wide ring buffer of every `console.error`. The buffer is only cleared when an issue report is submitted, so it can hold errors from earlier in the page session — for example a handled `auth/invalid-credential` from a fumbled email sign-in that has nothing to do with the game being reported.
+
+To keep those out of the way without losing them, the game start marks a relevance boundary. `showScreen('phase1')` calls `markErrorContext()`, which records the current time as the boundary (each new game re-marks it). When a report is filed, each error is tagged `relevant: true` if it was captured at or after the boundary, `false` if it predates it. The tag travels in the existing `error_log` JSON — no schema change.
+
+`renderGameDetail` then splits the errors:
+
+- **Errors** — `relevant` entries, shown in the normal red error-log style.
+- **Earlier errors — likely unrelated** — stale entries, in a muted style, collapsed by default.
+
+Older reports filed before this change have no `relevant` flag; their errors all render under **Errors** as before.
+
 ## Shipped
 
 - v1.06.0186 — original dashboard implementation as part of [PR #239](https://github.com/bh679/carkedit-online/pull/239) (game detail was dashboard-only)
 - v1.06.0202 — extracted into `js/components/game-detail.js` and added to `/stats-games.html` via [PR #257](https://github.com/bh679/carkedit-online/pull/257)
 - v1.06.0203 — hotfix [PR #259](https://github.com/bh679/carkedit-online/pull/259) populating the CardRegistry on `stats-games.js` so the Phase mini-cards render with text/images instead of blank rectangles
+- v1.09.0010 — issue-report error log split into **Errors** and **Earlier errors — likely unrelated** via a game-start relevance boundary, in [PR #279](https://github.com/bh679/carkedit-online/pull/279), so stale pre-game errors (e.g. a handled `auth/invalid-credential`) no longer masquerade as game errors
 
 ## Related
 
