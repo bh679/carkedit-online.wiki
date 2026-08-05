@@ -26,6 +26,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 - [Stats Page — Filter Chips](Stats-Page-Filter-Chips) — counts on every filter button plus status / length / players chip rows with click-to-hide and a `Started` cycle option (v1.06.0186 / carkedit-api v0.02.0006)
 - [Stats Page — See All Pages](Stats-Page-See-All-Pages) — "See all" button beside Load more on Games + Survey Responses, opening dedicated full-page views at `/stats-games.html` and `/stats-surveys.html` with filter pass-through via URL (v1.06.0186)
 - [Stats Page — Prod Preview](Stats-Page-Prod-Preview) — UI toggle on `/stats.html` and `/stats-games.html` that flips data fetching from local to live production data, with a red banner, `?source=prod` URL persistence, and mutation buttons disabled while previewing prod (v1.06.0194)
+- [Stats — PII Masking](Stats-PII-Masking) — real player/host names, emails and avatars are Admin-only; everyone else gets server-masked values, enforced by the API rather than the browser (v1.12.0003 / carkedit-api v0.04.0008)
 - [Stats Page — Game Detail](Stats-Page-Game-Detail) — click-to-expand inline panel revealing settings, players, phases, issues, and debug info for a game. Shared `js/components/game-detail.js` powers both `/stats.html` and `/stats-games.html` (v1.06.0202, hotfix v1.06.0203)
 
 ---

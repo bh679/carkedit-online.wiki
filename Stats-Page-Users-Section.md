@@ -13,7 +13,7 @@ The Users section appears between **Survey Responses** and **Graphs** on `/stats
 | Column | Source | Notes |
 |---|---|---|
 | Name | `game_players.player_name` (normalised) | A ✓ badge appears when the name matches a `users.display_name` |
-| Email | `users.email` (matched user only) | Helps confirm identity at a glance |
+| Email | `users.email` (matched user only) | Helps confirm identity at a glance. **Admins only** — dropped for other viewers, see [Stats — PII Masking](Stats-PII-Masking) |
 | Birthday chip | `users.birth_month` / `birth_day` | Shown as `MM/DD` for matched users; month/day only, no year stored |
 | Warning chips | aggregation of `games.host_ip_hash` / `host_user_id` | `⚠ N IPs` / `⚠ N accts` when more than one distinct value is seen for the same name — could indicate two different people sharing a name |
 | Games | `COUNT(DISTINCT game_id)` from `game_players` | |
@@ -51,7 +51,7 @@ Both columns are indexed: `idx_games_host_user_id`, `idx_games_host_ip_hash`.
 GET /api/carkedit/users/stats?dev=nodev|all|dev&limit=200
 ```
 
-Admin-only. Returns:
+Requires QA or higher. Names, `email`, `avatar_url` and `name_key` are returned in full to Admins only — every other viewer gets masked names, null email/avatar, and an opaque `name_key` ([Stats — PII Masking](Stats-PII-Masking)). Returns:
 
 ```json
 {
@@ -96,7 +96,7 @@ The expansion uses the existing games endpoint with a new optional filter:
 GET /api/carkedit/games?playerName=<lowercased-trimmed-name>&dev=all&limit=100
 ```
 
-Admin-only. Reuses the standard `{ games, total }` response shape so the per-game DEV toggle reuses the existing `PATCH /api/carkedit/games/:id/dev` endpoint with no new wiring.
+Requires QA or higher. For masked viewers the `playerName` value is the opaque `name_key`, which the server resolves back to the real name before filtering. Reuses the standard `{ games, total }` response shape so the per-game DEV toggle reuses the existing `PATCH /api/carkedit/games/:id/dev` endpoint with no new wiring.
 
 ## Deployment Impact
 
@@ -120,3 +120,4 @@ If the secret is missing, the server logs a warning and skips IP capture. Existi
 ## Related
 
 - [Deployment — GitHub Token](Deployment-GitHub-Token)
+- [Stats — PII Masking](Stats-PII-Masking) — which of these columns each role can actually see.

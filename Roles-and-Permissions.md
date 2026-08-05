@@ -17,6 +17,7 @@ Four-tier role-based access control: **Player < Host < QA < Admin**. Higher tier
 | Image generation (FLUX / Leonardo) | ✓ | ✓ | | |
 | Image-gen cost dashboards (`/costs/*`) | ✓ | ✓ | | |
 | Stats dashboards, game history, surveys, dev tools | ✓ | ✓ | | |
+| Real player/host names + emails in stats ([PII Masking](Stats-PII-Masking)) | ✓ | | | |
 | Toggle pack `is_dev` flag | ✓ | ✓ | | |
 | Create / edit own extension packs | ✓ | ✓ | ✓ | |
 | Host a game session | ✓ | ✓ | ✓ | |
@@ -56,3 +57,4 @@ Shipped in carkedit-api v0.02.0008 / carkedit-online v1.06.0192.
 - [Require Signup to Host](Require-Signup-to-Host) — enforcement of the Host-tier "host a game session" permission at room creation.
 - [Deployment — Discord Webhooks](Deployment-Discord-Webhooks) — deploy bearer-token setup, now flagged as QA-tier privilege.
 - [Deployment — Required API Version](Deployment-Required-API-Version) — how the client gates itself to a minimum API version.
+- [Stats — PII Masking](Stats-PII-Masking) — the Admin-only gate on real player names, emails and avatars in the stats surfaces.
