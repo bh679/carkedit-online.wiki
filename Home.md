@@ -8,6 +8,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 
 ## Features
 
+- [Eulogy Wildcards](Eulogy-Wildcards) — BYE Wildcard Eulogy cards now survive card normalisation (`special: 'wildcard'`) and are checked via a shared `isWildcard()` helper, so pass-the-phone games deal exactly the configured number and Phase 4 lists every holder (v1.14.0011)
 - [Single Player](Single-Player) — solo mode: pick your favourite of two cards, twice, then the two favourites face off, for each of DIE, LIVE and BYE; ends with a Your Story summary of the three picks. Client-only, no points; the menu button is admin-only while trialled (v1.14.0010)
 - [Admin — Brand Requests](Admin-Brand-Requests) — the `/admin-brands` partner-brand review screen, now showing which Champion plan (Basic / Pro / Ultimate) each brand signed up on in a new Plan column between Name and Owner; tier names read from the shared `js/config/plans.js` catalog, and brands with no recognised plan render a muted `—` (v1.14.0001)
 - [Sign-In Return After Redirect](Sign-In-Return-After-Redirect) — mobile Google sign-in (full-page `signInWithRedirect`) now returns the player to the screen they signed in from — e.g. Create Room with their typed name/birthday intact — via a one-shot sanitized `sessionStorage` snapshot; also guards the boot chain against router.js double-evaluation (v1.12.0000)
