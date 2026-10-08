@@ -7,9 +7,9 @@ A solo mode where one person picks their favourite of two cards, three rounds pe
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.14.0010` |
+| **Client version** | `1.15.0001` |
 | **Server version** | none required — client-only |
-| **PR** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) |
 | **Merged** | 2026-10-08 |
 
 ---
@@ -28,9 +28,11 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ### Where to find it
 
+- **Share link** — open `/?solo=1` (for example `https://play.carkedit.com/?solo=1`) and a solo game starts immediately. Anyone with the link can play; no sign-in needed. The parameter stays in the address bar, so a reload starts a fresh game.
+- **Share Single Player** on the Your Story screen copies that link and flashes "Link copied". If the browser blocks the clipboard, the link is shown as selectable text instead.
+- **Menu** from a solo game removes `?solo=1` from the address bar.
 - The **Single Player** button on the main menu renders only for signed-in **Admins** (`authUser.is_admin`) while the mode is being trialled.
-- The mode-select screen also lists it, but that screen is not linked from the UI.
-- Anyone can start it from the browser console with `window.game.soloStart()`.
+- If a link carries both `?join=CODE` and `?solo=1`, the join code wins.
 
 ### Card pool
 
@@ -52,6 +54,7 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 - **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round and summary views from `state.solo`; styles in `css/screens/solo.css`.
 - **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloPick(i)` applies the transition. Both are on `window.game`.
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
+- **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
 - **State** — a single `solo` slice in `js/state.js`; `gameMode` stays `'local'` and the multiplayer `players` array is untouched.
 
 ## Related
