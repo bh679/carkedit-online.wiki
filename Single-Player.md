@@ -2,15 +2,15 @@
 
 # Single Player
 
-A solo mode where one person picks their favourite of two cards, three rounds per deck, with no server, no other players and no points. It lets a visitor experience the three decks in under a minute.
+A solo mode where one person picks their favourite of four cards, three rounds per deck, answers any `?` card they pick, and ends by writing their own eulogy. No server, no other players and no points.
 
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.15.0001` |
+| **Client version** | `1.15.0005` |
 | **Server version** | none required — client-only |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) |
-| **Merged** | 2026-10-08 |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) |
+| **Merged** | 2026-10-08 · 2026-10-09 |
 
 ---
 
@@ -18,11 +18,24 @@ A solo mode where one person picks their favourite of two cards, three rounds pe
 
 The game walks through the decks in the normal order: **DIE → LIVE → BYE**. Each deck has three rounds.
 
-1. **Round 1 of 3** — two random cards flip face-up. Tap your favourite.
-2. **Round 2 of 3** — two new cards. Tap your favourite.
-3. **Final** — your two favourites face off. The winner is your pick for that deck.
+1. **Round 1 of 3** — four random cards flip face-up in a 2x2 grid. Tap one to preview it full-screen (the same inspect overlay as the multiplayer hand: swipe or use ‹ › to browse, tap outside to close) and press **Pick this card** to confirm.
+2. **Round 2 of 3** — four new cards, same preview-then-confirm.
+3. **Final** — your two favourites face off. **This one wins** is your pick for that deck.
 
-After the BYE final, the **Your Story** screen shows the three picks labelled *Your death*, *Your life* and *Your afterlife*, with **Play Again** (fresh shuffle) and **Menu**.
+### Answering a `?` card
+
+Picking a DIE mystery card (for example *Pick the Best Way to Die*) pauses on an answer screen: the card, its question, and a text box. **Continue** stores your answer; **Skip** moves on without one. A card you have answered is not asked again if it wins the final. The answer appears in quotes under the card on the story screens.
+
+### Story screens
+
+After each deck's final, a story screen shows the picks so far in **life → death → afterlife** order:
+
+- After DIE and LIVE — *Your story so far.* with a **Continue** button. Taps on the board are ignored until you continue.
+- After BYE — *This is how you carked it.* with all three cards, a **Write your eulogy** button and the **Share Single Player** link.
+
+### Write your own eulogy
+
+The eulogy screen shows the three picks small across the top and a text box that fills most of the screen. **Copy eulogy** copies the three picks (with any `?` answer) followed by your words, and flashes "Eulogy copied"; if the clipboard is blocked the text is shown inline to copy by hand. **Play Again** (fresh shuffle) and **Menu** sit at the bottom.
 
 Progress dots under the cards show which deck you are on, coloured yellow, green and blue to match the decks.
 
@@ -42,17 +55,23 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ## Screenshots
 
-![DIE round 1 of 3: two death cards side by side with the prompt "Which death would you rather?"](images/single-player-round-1-2026-10.jpg)
+![DIE round 1 of 3: four death cards in a 2x2 grid under the prompt "Which death would you rather?"](images/single-player-round-four-2026-10.jpg)
 
-![DIE final: the two favourites face off under "Your two favourites. Which one wins?"](images/single-player-final-2026-10.jpg)
+![Full-screen preview of a tapped card with the Pick this card button and previous/next arrows](images/single-player-inspect-2026-10.jpg)
 
-![Your Story summary showing the chosen death, life and afterlife cards with Play Again and Menu buttons](images/single-player-summary-2026-10.jpg)
+![Answer screen for the mystery card "Pick a Common Way to Die" with a text box and Continue and Skip buttons](images/single-player-answer-2026-10.jpg)
+
+![Story so far after the DIE deck: the chosen death card with a Continue button](images/single-player-story-mid-2026-10.jpg)
+
+![Final story screen showing the chosen life, death and afterlife cards with a Write your eulogy button](images/single-player-summary-2026-10.jpg)
+
+![Eulogy screen: the three picks small across the top, a large text box, and Copy eulogy, Play Again and Menu buttons](images/single-player-eulogy-2026-10.jpg)
 
 ## Technical Notes
 
-- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first pair; `pickCard(solo, index, decks)` advances round → final → next deck → `done`. `dealPair` skips used card ids and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
-- **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round and summary views from `state.solo`; styles in `css/screens/solo.css`.
-- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloPick(i)` applies the transition. Both are on `window.game`.
+- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the clipboard text. `dealPair` skips used card ids and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
+- **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story and eulogy views from `state.solo`; styles in `css/screens/solo.css`.
+- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy` and `copySoloEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` and `copySoloEulogy` share one `copyToClipboard` helper. All are on `window.game`.
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
 - **State** — a single `solo` slice in `js/state.js`; `gameMode` stays `'local'` and the multiplayer `players` array is untouched.
