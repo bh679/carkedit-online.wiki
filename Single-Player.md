@@ -7,9 +7,9 @@ A solo mode where one person picks their favourite of four cards, three rounds p
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.16.0002` |
+| **Client version** | `1.16.0005` |
 | **Server version** | `0.04.0016` (life story endpoint; the game itself is client-only) |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) |
 | **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 |
 
 ---
@@ -41,9 +41,18 @@ The eulogy screen shows the three picks small across the top and a text box that
 
 **Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a 150–250 word story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. An empty eulogy is fine — the story is built from the cards alone.
 
-- **Copy story** copies the picks, your eulogy and the story as plain text (falls back to inline text if the clipboard is blocked).
+- **Share** turns the story into an image you can share (see below).
 - On failure the screen shows a friendly message with **Try again** (same eulogy) and **Edit eulogy** (back to the eulogy screen with your text kept). Too many requests shows *That's a lot of lives…*; a server without an API key shows *Life stories are switched off right now.*
 - **Play Again**, **Menu** and **Share Single Player** are on this screen too.
+
+### Share your story
+
+**Share** draws a 1080×1350 (4:5) image: the CarkedIt skull and wordmark, *How I carked it*, your three cards (illustration if it loads, otherwise a deck-coloured tile with the card title), the story sized to fit, and a *Write yours → <host>/?solo=1* footer. The share panel shows a preview and offers:
+
+- **Share image** — the OS share sheet with the PNG attached (Instagram, Messages, etc.). Only shown where the browser can share files (`navigator.canShare({ files })`, mostly mobile).
+- **Download image** — saves `carkedit-life-story.png`.
+- **Post to** X, Facebook, WhatsApp or Reddit — share-intent links with text and the `/?solo=1` link (web intents can't carry an image).
+- Close with ✕, Escape or a tap outside.
 
 Progress dots under the cards show which deck you are on, coloured yellow, green and blue to match the decks.
 
@@ -76,17 +85,22 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ![Eulogy screen: the three picks small across the top, a large text box, and the action buttons](images/single-player-eulogy-2026-10.jpg)
 
-![Life story screen: the three picks small on top, a three-paragraph story, and Copy story, Play Again, Menu and Share buttons](images/single-player-life-story-2026-10.jpg)
+![Life story screen: the three picks small on top and a three-paragraph story](images/single-player-life-story-2026-10.jpg)
+
+![Generated share image: logo, How I carked it, three deck-coloured card tiles and the story](images/single-player-share-image-2026-10.jpg)
+
+![Share panel on a phone: image preview, Download image, and X, Facebook, WhatsApp, Reddit buttons](images/single-player-share-panel-2026-10.jpg)
 
 ## Technical Notes
 
-- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the picks + eulogy text. Life story: `buildStoryRequest` builds the API body, `startStory(solo, eulogy, requestId)` sets `stage: 'lifestory'` with `lifeStory.status: 'loading'`, and `finishStory` / `failStory` settle it only if `requestId` still matches and the stage is still `lifestory` (late replies are dropped); `buildStoryText` is the copy text. `dealPair` skips used card ids, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
+- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the picks + eulogy text. Life story: `buildStoryRequest` builds the API body, `startStory(solo, eulogy, requestId)` sets `stage: 'lifestory'` with `lifeStory.status: 'loading'`, and `finishStory` / `failStory` settle it only if `requestId` still matches and the stage is still `lifestory` (late replies are dropped); `dealPair` skips used card ids, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
 - **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story, eulogy and life-story views from `state.solo`; styles in `css/screens/solo.css`.
-- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy`, `soloDone`, `soloRetryStory` and `soloBackToEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` and `copySoloStory` share one `copyToClipboard` helper. All are on `window.game`.
+- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy`, `soloDone`, `soloRetryStory` and `soloBackToEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` uses the `copyToClipboard` helper. All are on `window.game`.
 - **Card sizing** — the answer-step card sits in its own `container-type: size` wrapper and is `min(100%, calc(100cqh * 5/7))` wide, so it fits whichever of width or height runs out first and is never cropped (same rule as the 2x2 round grid).
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
 - **Life story API** — `soloDone` POSTs to [`/api/carkedit/solo/story`](https://github.com/bh679/carkedit-api/wiki/API-Endpoints) (carkedit-api), which calls Claude Sonnet. Public, 5 requests per 15 min per IP; needs `ANTHROPIC_API_KEY` on the box — see [Deployment — Anthropic API Key](Deployment-Anthropic-API-Key).
+- **Share image** — [`js/utils/story-image.js`](https://github.com/bh679/carkedit-online/blob/main/js/utils/story-image.js): pure layout (`wrapLines`, `fitStory` shrinks 40→22px then truncates with an ellipsis, `layoutShareImage`, `footerText`, all unit-tested with a fake `measure`) plus Canvas 2D `renderStoryImage` (images load with a 4s timeout and fall back to tiles; logo is `assets/CarkedIt-skull.webp` because `assets/CarkedIt.webp` is a broken committed symlink). The overlay is [`js/components/story-share-panel.js`](https://github.com/bh679/carkedit-online/blob/main/js/components/story-share-panel.js) (reuses `share-panel__*` styles); router handlers `soloShareStory`, `soloShareImage`, `soloDownloadImage`, `closeStoryShare`. The image is built on the Share tap and *Share image* is a second tap so `navigator.share` runs in a fresh user gesture (iOS).
 - **State** — a single `solo` slice in `js/state.js`; `gameMode` stays `'local'` and the multiplayer `players` array is untouched.
 
 ## Related
