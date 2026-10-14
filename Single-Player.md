@@ -2,14 +2,14 @@
 
 # Single Player
 
-A solo mode where one person picks their favourite of four cards, three rounds per deck, answers any `?` card they pick, and ends by writing their own eulogy. No server, no other players and no points.
+A solo mode where one person picks their favourite of four cards, three rounds per deck, answers any `?` card they pick, writes their own eulogy, and gets a short life story written by Claude Sonnet. No other players and no points.
 
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.16.0000` |
-| **Server version** | none required — client-only |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) |
+| **Client version** | `1.16.0002` |
+| **Server version** | `0.04.0016` (life story endpoint; the game itself is client-only) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) |
 | **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 |
 
 ---
@@ -35,7 +35,15 @@ After each deck's final, a story screen shows the picks so far in **life → dea
 
 ### Write your own eulogy
 
-The eulogy screen shows the three picks small across the top and a text box that fills most of the screen. **Copy eulogy** copies the three picks (with any `?` answer) followed by your words, and flashes "Eulogy copied"; if the clipboard is blocked the text is shown inline to copy by hand. **Play Again** (fresh shuffle) and **Menu** sit at the bottom.
+The eulogy screen shows the three picks small across the top and a text box that fills most of the screen. **Done** sends the picks and your words off to be turned into a life story (below). **Play Again** (fresh shuffle) and **Menu** sit at the bottom.
+
+### Your life story
+
+**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a 150–250 word story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. An empty eulogy is fine — the story is built from the cards alone.
+
+- **Copy story** copies the picks, your eulogy and the story as plain text (falls back to inline text if the clipboard is blocked).
+- On failure the screen shows a friendly message with **Try again** (same eulogy) and **Edit eulogy** (back to the eulogy screen with your text kept). Too many requests shows *That's a lot of lives…*; a server without an API key shows *Life stories are switched off right now.*
+- **Play Again**, **Menu** and **Share Single Player** are on this screen too.
 
 Progress dots under the cards show which deck you are on, coloured yellow, green and blue to match the decks.
 
@@ -66,16 +74,19 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ![Final story screen showing the chosen life, death and afterlife cards with a Write your eulogy button](images/single-player-summary-2026-10.jpg)
 
-![Eulogy screen: the three picks small across the top, a large text box, and Copy eulogy, Play Again and Menu buttons](images/single-player-eulogy-2026-10.jpg)
+![Eulogy screen: the three picks small across the top, a large text box, and the action buttons](images/single-player-eulogy-2026-10.jpg)
+
+![Life story screen: the three picks small on top, a three-paragraph story, and Copy story, Play Again, Menu and Share buttons](images/single-player-life-story-2026-10.jpg)
 
 ## Technical Notes
 
-- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the clipboard text. `dealPair` skips used card ids, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
-- **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story and eulogy views from `state.solo`; styles in `css/screens/solo.css`.
-- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy` and `copySoloEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` and `copySoloEulogy` share one `copyToClipboard` helper. All are on `window.game`.
+- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the picks + eulogy text. Life story: `buildStoryRequest` builds the API body, `startStory(solo, eulogy, requestId)` sets `stage: 'lifestory'` with `lifeStory.status: 'loading'`, and `finishStory` / `failStory` settle it only if `requestId` still matches and the stage is still `lifestory` (late replies are dropped); `buildStoryText` is the copy text. `dealPair` skips used card ids, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
+- **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story, eulogy and life-story views from `state.solo`; styles in `css/screens/solo.css`.
+- **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy`, `soloDone`, `soloRetryStory` and `soloBackToEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` and `copySoloStory` share one `copyToClipboard` helper. All are on `window.game`.
 - **Card sizing** — the answer-step card sits in its own `container-type: size` wrapper and is `min(100%, calc(100cqh * 5/7))` wide, so it fits whichever of width or height runs out first and is never cropped (same rule as the 2x2 round grid).
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
+- **Life story API** — `soloDone` POSTs to [`/api/carkedit/solo/story`](https://github.com/bh679/carkedit-api/wiki/API-Endpoints) (carkedit-api), which calls Claude Sonnet. Public, 5 requests per 15 min per IP; needs `ANTHROPIC_API_KEY` on the box — see [Deployment — Anthropic API Key](Deployment-Anthropic-API-Key).
 - **State** — a single `solo` slice in `js/state.js`; `gameMode` stays `'local'` and the multiplayer `players` array is untouched.
 
 ## Related
@@ -83,3 +94,4 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 - [How to Play](How-to-Play)
 - [Game Modes](Game-Modes)
 - [Roles & Permissions](Roles-and-Permissions)
+- [Deployment — Anthropic API Key](Deployment-Anthropic-API-Key)
