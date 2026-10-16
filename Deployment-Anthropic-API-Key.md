@@ -15,7 +15,9 @@ How to give each tier's `carkedit-api` the Anthropic key that powers the single-
 
 ## Cost controls
 
-The route is public (solo needs no account), so it is capped in code: 5 requests per 15 minutes per IP (`storyLimiter`), input length caps, `max_tokens: 600`, and a 20 s timeout. Consider a monthly spend limit on the Anthropic workspace as a backstop.
+The route is public (solo needs no account), so it is capped in code: 5 requests per 15 minutes per IP (`storyLimiter`), input length caps, `max_tokens: 600`, and a 20 s timeout. Thinking is turned off for the default `claude-sonnet-5-5` (`thinking: {type: "between_tools"}`) so the token budget goes to the story; a `STORY_MODEL` override keeps that model's own thinking default, so give it enough `max_tokens` headroom.
+
+**Local development:** the key lives in the main checkout's gitignored `carkedit-api/.env`. API worktrees load `.env` from their own directory, so symlink it in (`ln -s ~/Projects/CarkedIt/carkedit-api/.env <worktree>/.env`); without it the route answers 503 and the client shows *Life stories are switched off right now.* Consider a monthly spend limit on the Anthropic workspace as a backstop.
 
 ## Where it lives
 

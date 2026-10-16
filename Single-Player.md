@@ -2,33 +2,40 @@
 
 # Single Player
 
-A solo mode where one person picks their favourite of four cards, three rounds per deck, answers any `?` card they pick, writes their own eulogy, and gets a short life story written by Claude Sonnet. No other players and no points.
+A solo mode where one person answers two questions per deck — what they would rather, then what is more likely — answers any `?` card they pick, writes their own eulogy, and gets a short life story written by Claude Sonnet. No other players and no points.
 
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.17.0000` |
-| **Server version** | `0.05.0000` (life story endpoint; the game itself is client-only) |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) |
-| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 |
+| **Client version** | `1.17.0001` |
+| **Server version** | `0.05.0002` (life story endpoint; the game itself is client-only) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) · [#323](https://github.com/bh679/carkedit-online/pull/323) + [bh679/carkedit-api#157](https://github.com/bh679/carkedit-api/pull/157) (would rather → more likely; fix empty stories) |
+| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 (×2) |
 
 ---
 
 ## How It Works
 
-The game walks through the decks in the normal order: **DIE → LIVE → BYE**. Each deck has three rounds.
+The game walks through the decks in the normal order: **DIE → LIVE → BYE**. Each deck asks two questions.
 
-1. **Round 1 of 3** — four random cards flip face-up in a 2x2 grid. Tap one to preview it full-screen (the same inspect overlay as the multiplayer hand: swipe or use ‹ › to browse, tap outside to close) and press **Pick this card** to confirm.
-2. **Round 2 of 3** — four new cards, same preview-then-confirm.
-3. **Final** — your two favourites face off. **This one wins** is your pick for that deck.
+1. **Would you rather (1 of 2)** — four random cards flip face-up in a 2x2 grid. Tap one to preview it full-screen (the same inspect overlay as the multiplayer hand: swipe or use ‹ › to browse, tap outside to close) and press **I'd rather this** to confirm.
+2. **More likely (2 of 2)** — your would-rather card comes back in a random slot alongside three new cards. **Most likely this** is your final pick for that deck.
+
+| Deck | Would you rather | More likely |
+|---|---|---|
+| DIE | How would you rather die? | How are you more likely to die? |
+| LIVE | How would you rather live before you cark it? | How are you more likely to live? |
+| BYE | What would you rather happen after you die? | What's more likely to happen after you die? |
+
+Both answers are kept: the more-likely card is what happened, and the would-rather card goes into the story screens and the life story.
 
 ### Answering a `?` card
 
-Picking a DIE mystery card (for example *Pick the Best Way to Die*) pauses on an answer screen: the card, its question, and a text box. **Continue** stores your answer; **Skip** moves on without one. A card you have answered is not asked again if it wins the final. The answer appears in quotes under the card on the story screens.
+Picking a DIE mystery card (for example *Pick the Best Way to Die*) pauses on an answer screen: the card, its question, and a text box. **Continue** stores your answer; **Skip** moves on without one. A card you answered as your would-rather is not asked again if you also pick it as more likely. The answer appears in quotes under the card on the story screens.
 
 ### Story screens
 
-After each deck's final, a story screen shows the picks so far in **life → death → afterlife** order:
+After each deck's more-likely pick, a story screen shows the picks so far in **life → death → afterlife** order. When your would-rather card was different, it is listed under the card as *You'd rather: …*.
 
 - After DIE and LIVE — *Your story so far.* with a **Continue** button. Taps on the board are ignored until you continue.
 - After BYE — *This is how you carked it.* with all three cards, a **Write your eulogy** button and the **Share Single Player** link.
@@ -39,7 +46,7 @@ The eulogy screen shows the three picks small across the top and a text box that
 
 ### Your life story
 
-**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a short story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. The story is at most **2 paragraphs or 6 sentences, whichever is shorter** — the prompt asks for it and the server trims anything longer. It sits as plain text under a *Your life story* heading; your own eulogy is shown below it in a raised card under *Your eulogy* (italic). The eulogy card also shows while the story loads or if it fails, and is left out if you wrote no eulogy. An empty eulogy is fine — the story is built from the cards alone.
+**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a short story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. Where your would-rather and more-likely cards differ, the story plays on the gap between what you hoped for and what happened. The story is at most **2 paragraphs or 6 sentences, whichever is shorter** — the prompt asks for it and the server trims anything longer. It sits as plain text under a *Your life story* heading; your own eulogy is shown below it in a raised card under *Your eulogy* (italic). The eulogy card also shows while the story loads or if it fails, and is left out if you wrote no eulogy. An empty eulogy is fine — the story is built from the cards alone.
 
 - **Share** turns the story into an image you can share (see below).
 - On failure the screen shows a friendly message with **Try again** (same eulogy) and **Edit eulogy** (back to the eulogy screen with your text kept). Too many requests shows *That's a lot of lives…*; a server without an API key shows *Life stories are switched off right now.*
@@ -68,12 +75,18 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 - Cards come from the client's static deck JSON, shuffled once per game. No card repeats within a game.
 - DIE split ("would you rather") and mystery ("?") cards stay in and render as in multiplayer.
-- A dealt hand of four holds **at most one split and at most one `?` card**. Extra ones are passed over (not used up) and turn up in a later hand. The final face-off is your own two picks, so it can still hold two of the same kind.
+- A dealt hand of four holds **at most one split and at most one `?` card**. Extra ones are passed over (not used up) and turn up in a later hand. The more-likely hand counts your would-rather card toward these caps, so it never adds a second `?` (or split) next to one you already picked.
 - BYE **Wildcard Eulogy** cards are excluded: they are prompts for the eulogy round, not afterlives.
 
 ## Screenshots
 
-![DIE round 1 of 3: four death cards in a 2x2 grid under the prompt "Which death would you rather?"](images/single-player-round-four-2026-10.jpg)
+![DIE would you rather (1 of 2): four death cards in a 2x2 grid under "How would you rather die?"](images/single-player-would-rather-2026-10.jpg)
+
+![DIE more likely (2 of 2): the would-rather card Died in a Plane Crash back among three new cards under "How are you more likely to die?"](images/single-player-more-likely-2026-10.jpg)
+
+![Final story screen: life, death and afterlife picks, each with a You'd rather line underneath](images/single-player-summary-rather-2026-10.jpg)
+
+![Life story playing off the gap: "You swore you'd spend your life jumping out of planes…" with the eulogy card below](images/single-player-life-story-rather-2026-10.jpg)
 
 ![Full-screen preview of a tapped card with the Pick this card button and previous/next arrows](images/single-player-inspect-2026-10.jpg)
 
@@ -93,13 +106,13 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ## Technical Notes
 
-- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks)` confirms and advances round → final → next deck → `done`. A final pick sets `stage: 'story'`; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the picks + eulogy text. Life story: `buildStoryRequest` builds the API body, `startStory(solo, eulogy, requestId)` sets `stage: 'lifestory'` with `lifeStory.status: 'loading'`, and `finishStory` / `failStory` settle it only if `requestId` still matches and the stage is still `lifestory` (late replies are dropped); `dealPair` skips used card ids, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
+- **State machine** — [`js/managers/solo-manager.js`](https://github.com/bh679/carkedit-online/blob/main/js/managers/solo-manager.js): pure, immutable transitions. `createSolo(decks)` deals the first four (`CHOICE_SIZE`); `inspectCard` / `stepInspect` / `dismissInspect` drive the preview (`inspectIndex`); `pickCard(solo, index, decks, rng)` confirms and advances would rather → more likely → next deck → `done` (`ROUNDS_PER_DECK = 2`). Round 1 stores the card in `rathers[deck]` and deals `dealLikely()` — three fresh cards plus the rather card at an `rng` slot; round 2 stores `picks[deck]` and sets `stage: 'story'`. `ratherFor(solo, deck)` returns the rather card only when it differs from the pick; `continueStory` returns to `'round'` and `openEulogy` moves to `'eulogy'`. Picking a mystery card sets `pendingAnswer`, cleared by `answerCard(solo, text)` (answers live in `answers` keyed by card id). `SUMMARY_ORDER` (live, die, bye) is the display order; `SOLO_DECKS` stays the play order. `buildEulogyText` produces the picks + eulogy text. Life story: `buildStoryRequest` builds the API body (each pick carries `rather`), `startStory(solo, eulogy, requestId)` sets `stage: 'lifestory'` with `lifeStory.status: 'loading'`, and `finishStory` / `failStory` settle it only if `requestId` still matches and the stage is still `lifestory` (late replies are dropped); `dealPair(deck, usedIds, { size, holding })` skips used card ids, counts `holding` cards toward the caps, caps specials per hand with `MAX_PER_HAND` (`split: 1`, `mystery: 1`) — capped cards stay unused and only top up a hand when nothing else is left — and throws if a deck runs out. Unit-tested in `solo-manager.test.js`.
 - **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story, eulogy and life-story views from `state.solo`; styles in `css/screens/solo.css`.
 - **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy`, `soloDone`, `soloRetryStory` and `soloBackToEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` uses the `copyToClipboard` helper. All are on `window.game`.
 - **Card sizing** — the answer-step card sits in its own `container-type: size` wrapper and is `min(100%, calc(100cqh * 5/7))` wide, so it fits whichever of width or height runs out first and is never cropped (same rule as the 2x2 round grid).
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
-- **Life story length** — carkedit-api `src/services/life-story.ts`: `STORY_MAX_PARAGRAPHS = 2`, `STORY_MAX_SENTENCES = 6` go into the system prompt, and `clampStory()` trims the model's reply to both limits before returning it (`STORY_MAX_TOKENS` 350).
+- **Life story length** — carkedit-api `src/services/life-story.ts`: `STORY_MAX_PARAGRAPHS = 2`, `STORY_MAX_SENTENCES = 6` go into the system prompt, and `clampStory()` trims the model's reply to both limits before returning it (`STORY_MAX_TOKENS` 600). Sonnet 5.5 thinks by default and thinking counts toward `max_tokens`, so `thinkingFor()` sends `thinking: {type: "between_tools"}` (thinking off) for Sonnet 5.5 — at 350 tokens with thinking on, replies often came back with no text (*Couldn't write your story right now*). The optional `rather` card on each pick is listed in the prompt as *What they would rather*.
 - **Eulogy card** — `renderStoryBody(story, eulogy)` in `js/screens/solo.js` renders `.solo__story-section` (plain) then `.solo__eulogy-panel` (card); paragraphs via the shared `toParagraphs()` helper. Tested in `js/screens/solo.test.js`.
 - **Life story API** — `soloDone` POSTs to [`/api/carkedit/solo/story`](https://github.com/bh679/carkedit-api/wiki/API-Endpoints) (carkedit-api), which calls Claude Sonnet. Public, 5 requests per 15 min per IP; needs `ANTHROPIC_API_KEY` on the box — see [Deployment — Anthropic API Key](Deployment-Anthropic-API-Key).
 - **Share image** — [`js/utils/story-image.js`](https://github.com/bh679/carkedit-online/blob/main/js/utils/story-image.js): pure layout (`wrapLines`, `fitStory` shrinks 40→22px then truncates with an ellipsis, `layoutShareImage`, `footerText`, all unit-tested with a fake `measure`) plus Canvas 2D `renderStoryImage` (images load with a 4s timeout and fall back to tiles; logo is `assets/CarkedIt-skull.webp` because `assets/CarkedIt.webp` is a broken committed symlink). The overlay is [`js/components/story-share-panel.js`](https://github.com/bh679/carkedit-online/blob/main/js/components/story-share-panel.js) (reuses `share-panel__*` styles); router handlers `soloShareStory`, `soloShareImage`, `soloDownloadImage`, `closeStoryShare`. The image is built on the Share tap and *Share image* is a second tap so `navigator.share` runs in a fresh user gesture (iOS).
