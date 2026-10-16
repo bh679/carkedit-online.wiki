@@ -7,10 +7,10 @@ A solo mode where one person answers two questions per deck — what they would 
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.17.0001` |
+| **Client version** | `1.18.0001` |
 | **Server version** | `0.05.0002` (life story endpoint; the game itself is client-only) |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) · [#323](https://github.com/bh679/carkedit-online/pull/323) + [bh679/carkedit-api#157](https://github.com/bh679/carkedit-api/pull/157) (would rather → more likely; fix empty stories) |
-| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 (×2) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) · [#323](https://github.com/bh679/carkedit-online/pull/323) + [bh679/carkedit-api#157](https://github.com/bh679/carkedit-api/pull/157) (would rather → more likely; fix empty stories) · [#326](https://github.com/bh679/carkedit-online/pull/326) (each question shown full-screen first) |
+| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 (×3) |
 
 ---
 
@@ -28,6 +28,15 @@ The game walks through the decks in the normal order: **DIE → LIVE → BYE**. 
 | BYE | What would you rather happen after you die? | What's more likely to happen after you die? |
 
 Both answers are kept: the more-likely card is what happened, and the would-rather card goes into the story screens and the life story.
+
+### Question intro
+
+Every question opens on its own: the question fills the screen, big, bold and centred, with *Tap to skip* at the bottom. After about 2 seconds it shrinks and glides up to its usual place, the header and progress dots fade in, and the four cards flip in.
+
+- **Tap anywhere** (or press any key) to skip straight to the cards. The skip tap never opens a card.
+- Each of the six questions gets its own intro, including the more-likely question and the first question of the next deck after **Continue**.
+- Opening and closing a card preview does not replay it.
+- With **Reduce Motion** on, the question holds in the centre and then the cards appear, with no glide.
 
 ### Answering a `?` card
 
@@ -80,6 +89,8 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ## Screenshots
 
+![Question intro: "How would you rather die?" big and bold in the middle of an otherwise empty screen](images/single-player-question-intro-2026-10.jpg)
+
 ![DIE would you rather (1 of 2): four death cards in a 2x2 grid under "How would you rather die?"](images/single-player-would-rather-2026-10.jpg)
 
 ![DIE more likely (2 of 2): the would-rather card Died in a Plane Crash back among three new cards under "How are you more likely to die?"](images/single-player-more-likely-2026-10.jpg)
@@ -110,6 +121,7 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 - **Screen** — [`js/screens/solo.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo.js) renders loading, round (with the reused `renderInspectOverlay` from `js/components/hand.js`), answer, story, eulogy and life-story views from `state.solo`; styles in `css/screens/solo.css`.
 - **Router hooks** — `soloStart()` reuses the lobby's `startPreload()` and `shuffle()`, then shows the `solo` screen; `soloInspect`, `soloStepInspect`, `soloDismissInspect`, `soloPick`, `soloAnswer`, `soloSkipAnswer`, `soloContinue`, `soloOpenEulogy`, `soloDone`, `soloRetryStory` and `soloBackToEulogy` apply the pure transitions through `updateSolo`. `copySoloLink` uses the `copyToClipboard` helper. All are on `window.game`.
 - **Card sizing** — the answer-step card sits in its own `container-type: size` wrapper and is `min(100%, calc(100cqh * 5/7))` wide, so it fits whichever of width or height runs out first and is never cropped (same rule as the 2x2 round grid).
+- **Question intro** — `createSolo`, the would-rather → more-likely deal, and the deal into the next deck set `intro: true`; `endIntro(solo)` clears it, and `inspectCard` is a no-op while it is set. While `intro` is on, `renderRound` adds `.screen--solo-intro` and `data-solo-intro` and leaves out `data-solo-reveal`, so the cards wait face-down. [`js/screens/solo-intro.js`](https://github.com/bh679/carkedit-online/blob/main/js/screens/solo-intro.js) measures the in-flow prompt, sets `--intro-dy` to centre it, holds `INTRO_HOLD_MS` (2200), then adds `.solo__prompt--settling` (font-size and transform transition over `INTRO_MOVE_MS`, 600) and calls `onDone`. The skip is a capture-phase `click`/`keydown` listener — click rather than pointerdown so the re-render can't hand the same tap to a card. `syncSoloIntro()` in `js/router.js` cancels any running intro on every render and starts one (in `requestAnimationFrame`) when the new screen is a question still in its intro; `onDone` is `updateSolo(endIntro)`. Note `requestAnimationFrame` doesn't run in a hidden tab, so the intro waits until the page is visible.
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **No re-flip on re-render** — each flip card carries `data-flip-key="solo:<deck>:<round>:<cardId>"`. `showScreen` (`js/router.js`) records which keyed cards are face-up before replacing the screen and restores them face-up before first paint, so inspecting, browsing ‹ › or closing the overlay doesn't replay the flip; a new round's cards (including the carried "rather" card) still flip. The phase 1 die card (`die:<id>`) and pitched card (`pitch:<id>`) use the same mechanism (v1.18.0000).
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
