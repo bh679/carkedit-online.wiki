@@ -7,10 +7,10 @@ A solo mode where one person picks their favourite of four cards, three rounds p
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.16.0005` |
-| **Server version** | `0.04.0016` (life story endpoint; the game itself is client-only) |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) |
-| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 |
+| **Client version** | `1.17.0000` |
+| **Server version** | `0.05.0000` (life story endpoint; the game itself is client-only) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) |
+| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 |
 
 ---
 
@@ -39,7 +39,7 @@ The eulogy screen shows the three picks small across the top and a text box that
 
 ### Your life story
 
-**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a 150–250 word story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. An empty eulogy is fine — the story is built from the cards alone.
+**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a short story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. The story is at most **2 paragraphs or 6 sentences, whichever is shorter** — the prompt asks for it and the server trims anything longer. It sits as plain text under a *Your life story* heading; your own eulogy is shown below it in a raised card under *Your eulogy* (italic). The eulogy card also shows while the story loads or if it fails, and is left out if you wrote no eulogy. An empty eulogy is fine — the story is built from the cards alone.
 
 - **Share** turns the story into an image you can share (see below).
 - On failure the screen shows a friendly message with **Try again** (same eulogy) and **Edit eulogy** (back to the eulogy screen with your text kept). Too many requests shows *That's a lot of lives…*; a server without an API key shows *Life stories are switched off right now.*
@@ -99,6 +99,8 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 - **Card sizing** — the answer-step card sits in its own `container-type: size` wrapper and is `min(100%, calc(100cqh * 5/7))` wide, so it fits whichever of width or height runs out first and is never cropped (same rule as the 2x2 round grid).
 - **Flip reveal** — reuses `.card-flip` from `css/components/card-flip.css`. The clickable wrapper is a `div[role=button]`, not a `<button>`: Chromium flattens 3D transforms inside buttons, which left the card back showing.
 - **Share link** — `buildSoloUrl()` and `stripSoloParam()` in `solo-manager.js`; the `?solo` boot branch in `js/router.js` sits after session recovery and `?join` and before `?host`.
+- **Life story length** — carkedit-api `src/services/life-story.ts`: `STORY_MAX_PARAGRAPHS = 2`, `STORY_MAX_SENTENCES = 6` go into the system prompt, and `clampStory()` trims the model's reply to both limits before returning it (`STORY_MAX_TOKENS` 350).
+- **Eulogy card** — `renderStoryBody(story, eulogy)` in `js/screens/solo.js` renders `.solo__story-section` (plain) then `.solo__eulogy-panel` (card); paragraphs via the shared `toParagraphs()` helper. Tested in `js/screens/solo.test.js`.
 - **Life story API** — `soloDone` POSTs to [`/api/carkedit/solo/story`](https://github.com/bh679/carkedit-api/wiki/API-Endpoints) (carkedit-api), which calls Claude Sonnet. Public, 5 requests per 15 min per IP; needs `ANTHROPIC_API_KEY` on the box — see [Deployment — Anthropic API Key](Deployment-Anthropic-API-Key).
 - **Share image** — [`js/utils/story-image.js`](https://github.com/bh679/carkedit-online/blob/main/js/utils/story-image.js): pure layout (`wrapLines`, `fitStory` shrinks 40→22px then truncates with an ellipsis, `layoutShareImage`, `footerText`, all unit-tested with a fake `measure`) plus Canvas 2D `renderStoryImage` (images load with a 4s timeout and fall back to tiles; logo is `assets/CarkedIt-skull.webp` because `assets/CarkedIt.webp` is a broken committed symlink). The overlay is [`js/components/story-share-panel.js`](https://github.com/bh679/carkedit-online/blob/main/js/components/story-share-panel.js) (reuses `share-panel__*` styles); router handlers `soloShareStory`, `soloShareImage`, `soloDownloadImage`, `closeStoryShare`. The image is built on the Share tap and *Share image* is a second tap so `navigator.share` runs in a fresh user gesture (iOS).
 - **State** — a single `solo` slice in `js/state.js`; `gameMode` stays `'local'` and the multiplayer `players` array is untouched.
