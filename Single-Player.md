@@ -2,15 +2,15 @@
 
 # Single Player
 
-A solo mode where one person answers two questions per deck — what they would rather, then what is more likely — answers any `?` card they pick, chooses a side on any split card, writes their own eulogy, and gets a short life story written by Claude Sonnet. No other players and no points.
+A solo mode where one person answers two questions per deck — what they would rather, then what is more likely — answers the question (or reads the tip) on any card they pick that has one, chooses a side on any split card, writes their own eulogy, and gets a short life story written by Claude Sonnet. No other players and no points.
 
 | | |
 |---|---|
 | **Status** | Shipped (admin-only menu entry while trialled) |
-| **Client version** | `1.18.0003` |
+| **Client version** | `1.18.0009` |
 | **Server version** | `0.05.0002` (life story endpoint; the game itself is client-only) |
-| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) · [#323](https://github.com/bh679/carkedit-online/pull/323) + [bh679/carkedit-api#157](https://github.com/bh679/carkedit-api/pull/157) (would rather → more likely; fix empty stories) · [#326](https://github.com/bh679/carkedit-online/pull/326) (each question shown full-screen first) · [#325](https://github.com/bh679/carkedit-online/pull/325) ("How I'd rather" corner ribbon) · [#329](https://github.com/bh679/carkedit-online/pull/329) (scrollable life story; Share / Play with friends / Play Again) · [#330](https://github.com/bh679/carkedit-online/pull/330) + [bh679/carkedit-api#159](https://github.com/bh679/carkedit-api/pull/159) (split cards break apart into a choice) |
-| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 (×4) |
+| **PRs** | [bh679/carkedit-online#311](https://github.com/bh679/carkedit-online/pull/311) · [#313](https://github.com/bh679/carkedit-online/pull/313) (share link) · [#314](https://github.com/bh679/carkedit-online/pull/314) (4 cards, preview, ? answers, story screens, eulogy) · [#315](https://github.com/bh679/carkedit-online/pull/315) (answer card never cropped) · [#316](https://github.com/bh679/carkedit-online/pull/316) (max one split and one ? per hand) · [#317](https://github.com/bh679/carkedit-online/pull/317) + [bh679/carkedit-api#154](https://github.com/bh679/carkedit-api/pull/154) (Done → life story) · [#319](https://github.com/bh679/carkedit-online/pull/319) (share as image / socials) · [#322](https://github.com/bh679/carkedit-online/pull/322) (eulogy card under the story) + [bh679/carkedit-api#156](https://github.com/bh679/carkedit-api/pull/156) (story capped at 2 paragraphs / 6 sentences) · [#323](https://github.com/bh679/carkedit-online/pull/323) + [bh679/carkedit-api#157](https://github.com/bh679/carkedit-api/pull/157) (would rather → more likely; fix empty stories) · [#326](https://github.com/bh679/carkedit-online/pull/326) (each question shown full-screen first) · [#325](https://github.com/bh679/carkedit-online/pull/325) ("How I'd rather" corner ribbon) · [#329](https://github.com/bh679/carkedit-online/pull/329) (scrollable life story; Share / Play with friends / Play Again) · [#330](https://github.com/bh679/carkedit-online/pull/330) + [bh679/carkedit-api#159](https://github.com/bh679/carkedit-api/pull/159) (split cards break apart into a choice) · [#331](https://github.com/bh679/carkedit-online/pull/331) (card questions and tips) |
+| **Merged** | 2026-10-08 · 2026-10-09 · 2026-10-14 · 2026-10-16 (×4) · 2026-11-14 |
 
 ---
 
@@ -38,9 +38,18 @@ Every question opens on its own: the question fills the screen, big, bold and ce
 - Opening and closing a card preview does not replay it.
 - With **Reduce Motion** on, the question holds in the centre and then the cards appear, with no glide.
 
-### Answering a `?` card
+### Answering a card's question or tip
 
-Picking a DIE mystery card (for example *Pick the Best Way to Die*) pauses on an answer screen: the card, its question, and a text box. **Continue** stores your answer; **Skip** moves on without one. A card you answered as your would-rather is not asked again if you also pick it as more likely. The answer appears in quotes under the card on the story screens.
+Many LIVE and BYE cards end with a 💬 line: a question (*What's your book about?*) or a tip (*Don't forget to tell your family!*). DIE mystery `?` cards ask their title (*Pick the Best Way to Die*). Picking any of these pauses on its own screen. The card isn't shown, only its line, in large bold text:
+
+| Card line | Screen | Buttons |
+|---|---|---|
+| Contains `?` (and every `?` mystery card) | *Your answer* — the question above a text box | **Continue** stores your answer; **Skip** moves on without one |
+| No `?` | *Something to think about* — the tip with a speech-bubble icon | **Continue** |
+
+- Each card is asked at most once a game, so picking your would-rather card again as more likely asks nothing.
+- *Reincarnation*'s multiplayer *Bonus Mini-Game* line is reworded for solo as *What would you like to be reincarnated as?* Any other *Bonus Mini-Game* line is skipped (`SOLO_PROMPT_OVERRIDES` and `soloPromptFor` in `js/managers/solo-manager.js`).
+- Answers appear in quotes under the card on the story screens and go into the life story.
 
 ### Choosing a side on a split card
 
@@ -59,7 +68,7 @@ The eulogy screen shows the three picks small across the top and a text box that
 
 ### Your life story
 
-**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a short story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any `?` answers and your eulogy. Where your would-rather and more-likely cards differ, the story plays on the gap between what you hoped for and what happened. The story is at most **2 paragraphs or 6 sentences, whichever is shorter** — the prompt asks for it and the server trims anything longer. It sits as plain text under a *Your life story* heading; your own eulogy is shown below it in a raised card under *Your eulogy* (italic). The eulogy card also shows while the story loads or if it fails, and is left out if you wrote no eulogy. An empty eulogy is fine — the story is built from the cards alone.
+**Done** opens the *Your Life Story* screen: the three picks small on top, *Writing your life story…* while it waits, then a short story in the second person ("You…") that runs from your life through your death to your afterlife, weaving in every card, any answers to card questions and your eulogy. Where your would-rather and more-likely cards differ, the story plays on the gap between what you hoped for and what happened. The story is at most **2 paragraphs or 6 sentences, whichever is shorter** — the prompt asks for it and the server trims anything longer. It sits as plain text under a *Your life story* heading; your own eulogy is shown below it in a raised card under *Your eulogy* (italic). The eulogy card also shows while the story loads or if it fails, and is left out if you wrote no eulogy. An empty eulogy is fine — the story is built from the cards alone.
 
 The screen scrolls, so a long story never cuts off the eulogy or the buttons. It always ends with three buttons, in every state (loading, story, error):
 
@@ -110,7 +119,9 @@ Progress dots under the cards show which deck you are on, coloured yellow, green
 
 ![Full-screen preview of a tapped card with the Pick this card button and previous/next arrows](images/single-player-inspect-2026-10.jpg)
 
-![Answer screen for the mystery card "Pick a Common Way to Die" with a text box and Continue and Skip buttons](images/single-player-answer-2026-10.jpg)
+![Answer screen for Paint Your Own Coffin: "Which fun photos of your life could you use as inspiration?" in large text above a text box, with Continue and Skip](images/single-player-card-question-2026-11.jpg)
+
+![Tip screen for Become an Organ Donor: a speech-bubble icon and "Don't forget to tell your family!" in large text, with a single Continue button](images/single-player-card-tip-2026-11.jpg)
 
 ![Choice screen for the split card "Listening to Your Favourite Music or Watching Your Favourite Movie", broken into two halves along the diagonal](images/single-player-split-choice-2026-11.jpg)
 
