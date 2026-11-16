@@ -52,7 +52,7 @@ Tags carry no version-dependency information. The client → api dependency trav
 
 ## Screenshots
 
-![Dev deploy dashboard, November 2026 — Live and Dev rows only, with Reset to main and Tag for production](images/deploy-dashboard-dev-no-staging-2026-11.jpg)
+![Dev deploy dashboard, November 2026 — Live and Dev rows only, with Reset to main and Tag for production](images/deploy-dashboard-dev-no-staging-2026-11.png)
 
 ## Environment-tier matrix
 
