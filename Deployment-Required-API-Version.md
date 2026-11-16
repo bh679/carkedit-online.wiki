@@ -43,7 +43,7 @@ When `POST /api/admin/deploy/api/client` is called:
 3. If `apiDeployed < requiredApiVersion` and `?force=true` is not set:
    - The service resolves an api ref:
      - **dev** → branch `main` (dev follows main)
-     - **staging / prod** → tag `v<requiredApiVersion>` exactly (don't fast-forward past the tested version)
+     - **prod** → tag `v<requiredApiVersion>` exactly (don't fast-forward past the tested version)
    - It runs `runDeploy({target: 'api', ref})` first.
    - On success, it runs `runDeploy({target: 'client', ref, prerequisite: <api-job>})`.
 4. The chained job appears in `/status` polling first as `target=api`, then as `target=client` with `prerequisite` populated.
@@ -75,7 +75,7 @@ This signals that a `Deploy client` click on that env will auto-deploy the api f
 
 ## Prerequisites
 
-- The carkedit-api repo must tag every minor bump (per [Versioning Standard](https://github.com/bh679/claude-templates/blob/main/standards/versioning.md)) so the staging/prod tag-based path can find `v<requiredApiVersion>`.
+- The carkedit-api repo must tag every minor bump (per [Versioning Standard](https://github.com/bh679/claude-templates/blob/main/standards/versioning.md)) so the prod tag-based path can find `v<requiredApiVersion>`.
 - `npm install` must have run at least once in the client repo since [carkedit-online#243](https://github.com/bh679/carkedit-online/pull/243) merged, so the pre-commit hook is wired up.
 
 ## Failure modes

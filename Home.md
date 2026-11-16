@@ -20,9 +20,9 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 - [Online Rejoin On Reload](Online-Rejoin-On-Reload) — accidental tab reloads during an online game restore the player into their seat, hand, and turn via Colyseus `reconnect` + `sessionStorage` token persistence, with card preload awaited so illustrations render on first paint (v1.07.0000 / carkedit-api v0.02.0012)
 - [Pitch Order](Pitch-Order) — pitching now starts with the player immediately after The Living Dead and wraps clockwise past the LD, both in multiplayer and offline scaffold (v1.06.0202 / carkedit-api v0.02.0011)
 - [Touch Swipe Navigation](Touch-Swipe-Navigation) — swipe and drag gestures for card lists and full-screen previews (v1.06.0084)
-- [Deploy Versions Table](Deploy-Versions-Table) — at-a-glance Live × Staging × Dev × {api, client, deploy} matrix at the top of `/deploy.html` showing target vs deployed version with ✓/⚠/✗ icons (v1.06.0179 / carkedit-deploy v0.01.0013)
-- [Deploy Recent Commits](Deploy-Recent-Commits) — single chronological timeline of recent commits across all three repos with tag chips and Live/Staging/Dev badges, shown below the versions table on `/deploy.html` (carkedit-deploy v0.04.0000)
-- [Deploy Promote Build](Deploy-Promote-Build) — two env-aware buttons on `/deploy.html` that create `vs<version>` / `v<version>` tags on all 3 repos to promote a build from dev → staging → production (carkedit-deploy v0.15.0002)
+- [Deploy Versions Table](Deploy-Versions-Table) — at-a-glance Live × Dev × {api, client, deploy} matrix at the top of `/deploy.html` showing target vs deployed version with ✓/⚠/✗ icons (v1.06.0179 / carkedit-deploy v0.01.0013)
+- [Deploy Recent Commits](Deploy-Recent-Commits) — single chronological timeline of recent commits across all three repos with tag chips and Live/Dev badges, shown below the versions table on `/deploy.html` (carkedit-deploy v0.04.0000)
+- [Deploy Promote Build](Deploy-Promote-Build) — Reset to main + Tag for production on the dev `/deploy.html`, creating `v<version>` tags on all 3 repos to ship dev straight to production (carkedit-deploy v0.15.0002; staging retired in v0.21.0005)
 - [Deploy Concurrent Deploys](Deploy-Concurrent-Deploys) — server-side FIFO queue inside `carkedit-deploy` so the Promote burst's three simultaneous deploys land on the first click instead of two getting HTTP 409 (carkedit-deploy v0.18.0000)
 - [Deploy Auto-Poll](Deploy-Auto-Poll) — dev-tier background poller that watches the currently-deployed non-main branch for new commits and self-deploys when the upstream HEAD drifts, closing the gap when the GitHub Actions webhook misfires (carkedit-deploy v0.20.0001)
 - [Stats Page — Users Section](Stats-Page-Users-Section) — per-player demographics table on the stats dashboard with games played, total time, first/last game dates, and identity verification via hashed host IP and host user_id (v1.06.0184 / carkedit-api v0.02.0006)
@@ -36,7 +36,7 @@ Backend / API docs live in the [carkedit-api wiki](https://github.com/bh679/cark
 
 ## Operations
 
-- [Deployment — GitHub Token](Deployment-GitHub-Token) — what powers the private-repo reads on the deploy dashboard, plus the rotation procedure for dev / staging / prod.
+- [Deployment — GitHub Token](Deployment-GitHub-Token) — what powers the private-repo reads on the deploy dashboard, plus the rotation procedure for dev / prod.
 - [Deployment — Discord Webhooks](Deployment-Discord-Webhooks) — full setup for the deploy-success embeds and the PR-merge feed: Apache proxy rule, bearer token, GitHub Actions secret, env vars per tier, persistence model, and failure-mode table.
 - [Deployment — AWS Cost Explorer](Deployment-AWS-Cost-Explorer) — IAM credentials (`ce:GetCostAndUsage`) that power the financial dashboard's SERVER COSTS panel, set in each tier's `carkedit-api` `.env`, with apply / rollback procedure and the `CarkedIt` tag-filter caveat.
 - [Deployment — Required API Version](Deployment-Required-API-Version) — auto-stamped `requiredApiVersion` in `package.json` + chained client → api deploy when the live api is older than required (v1.06.0188 / carkedit-deploy v0.15.0001)

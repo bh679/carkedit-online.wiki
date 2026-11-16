@@ -37,7 +37,6 @@ Unlike account-global secrets, `ADMIN_EMAILS` is **per-environment** — set onl
 | Tier | Host | Firebase project | `ADMIN_EMAILS` |
 |---|---|---|---|
 | Dev | `dev.play.carkedit.com` | `carkeditdev` | `brennan@brennanhatton.com` |
-| Staging | `staging.play.carkedit.com` | `carkedit-staging` | Opt-in (unset by default) |
 | Live | `play.carkedit.com` | `carkedit-5cc8e` | Opt-in (unset by default) |
 
 SSH: `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@<tier>.play.carkedit.com`

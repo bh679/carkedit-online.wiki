@@ -25,7 +25,7 @@ Each box's `/home/bitnami/server/carkedit-api/.env` (mode `600`, owned `bitnami:
 
 ## Apply
 
-On each of dev, staging and prod:
+On each of dev and prod:
 
 ```bash
 sudo -u bitnami bash -c 'cat >> /home/bitnami/server/carkedit-api/.env <<EOF

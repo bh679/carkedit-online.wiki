@@ -12,7 +12,7 @@ The financial dashboard's **SERVER COSTS (AWS)** panel pulls live infrastructure
 2. Calls Cost Explorer `GetCostAndUsage` (monthly granularity, grouped by `SERVICE`) via `@aws-sdk/client-cost-explorer`.
 3. Returns per-service and per-month cost totals to the dashboard.
 
-The credentials are **account-global** — Cost Explorer returns the same data regardless of which box asks — so the **same** key is used on dev, staging, and prod.
+The credentials are **account-global** — Cost Explorer returns the same data regardless of which box asks — so the **same** key is used on dev and prod.
 
 ## Prerequisites
 
@@ -44,7 +44,6 @@ The same credentials go on all three boxes.
 | Tier | Host | SSH |
 |---|---|---|
 | Dev | `dev.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@dev.play.carkedit.com` |
-| Staging | `staging.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@staging.play.carkedit.com` |
 | Live | `play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@play.carkedit.com` |
 
 ## Deployment Procedure

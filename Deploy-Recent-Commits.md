@@ -2,7 +2,7 @@
 
 # Deploy Recent Commits
 
-Single chronological timeline of recent commits across the three CarkedIt repos, shown on the deploy admin page (`/deploy.html`) below the [Deploy Versions Table](Deploy-Versions-Table). Each row tracks one commit (or a group of coordinated commits across repos) and is decorated with the tag at that commit plus Live / Staging / Dev badges marking which environments currently have it deployed.
+Single chronological timeline of recent commits across the three CarkedIt repos, shown on the deploy admin page (`/deploy.html`) below the [Deploy Versions Table](Deploy-Versions-Table). Each row tracks one commit (or a group of coordinated commits across repos) and is decorated with the tag at that commit plus Live / Dev badges marking which environments currently have it deployed.
 
 Live URL: [play.carkedit.com/deploy.html](https://play.carkedit.com/deploy.html) (admin sign-in required).
 
@@ -12,9 +12,8 @@ The panel renders inside the `carkedit-deploy` UI fragment that the host page mo
 
 ```
 GET /api/admin/deploy/commits   (local, same-origin)
-GET https://play.carkedit.com/api/admin/deploy/versions          ┐
-GET https://staging.play.carkedit.com/api/admin/deploy/versions  ├ already fetched for the versions table
-GET https://dev.play.carkedit.com/api/admin/deploy/versions      ┘
+GET https://play.carkedit.com/api/admin/deploy/versions      ┐ already fetched for
+GET https://dev.play.carkedit.com/api/admin/deploy/versions  ┘ the versions table
 ```
 
 The `/commits` response returns the last 10 commits merged chronologically across `carkedit-api`, `carkedit-online`, and `carkedit-deploy`, annotated with any tags pointing at each commit. The fragment then cross-references the three `/versions` responses to attach environment badges.
@@ -22,10 +21,10 @@ The `/commits` response returns the last 10 commits merged chronologically acros
 ### Row anatomy
 
 ```
-[LIVE] [STAGING] [DEV]   [api] [online]   [dev/foo] [PR]   v0.02.0005   feat: shared change   Brennan   42m ago   [Deploy]
+[LIVE] [DEV]   [api] [online]   [dev/foo] [PR]   v0.02.0005   feat: shared change   Brennan   42m ago   [Deploy]
 ```
 
-- **Environment badges** — green LIVE, yellow STAGING, blue DEV. Shown only when the env's deployed SHA matches a commit on the timeline. Multiple envs on the same commit (typical: Live and Staging on the same tag) all render.
+- **Environment badges** — green LIVE, blue DEV. Shown only when the env's deployed SHA matches a commit on the timeline. Multiple envs on the same commit (typical: Live and Dev on the same commit right after a release) all render.
 - **Repo chips** — clickable. Each chip links to that repo's commit page on GitHub. A grouped row (see below) shows one chip per repo in the group.
 - **Branch chip** — blue, monospace. Shown when the row's commit is the HEAD of an open branch. Clicking opens the branch on GitHub.
 - **PR / MERGED tag** — green `PR` chip when a branch has an open PR; purple `MERGED` chip when a PR has been merged. The MERGED chip persists forever (matched by the PR's `merge_commit_sha` against the commit SHA), so it survives branch deletion. Clicking opens the PR on GitHub.
@@ -127,7 +126,7 @@ carkedit-deploy: api.github.com 404 for carkedit-deploy/commits
 
 The same token powers the `deploy` column of the [Deploy Versions Table](Deploy-Versions-Table) — one token covers both panels.
 
-See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / staging / prod.
+See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / prod.
 
 ### Failure modes
 

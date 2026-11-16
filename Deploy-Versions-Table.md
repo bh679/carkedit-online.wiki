@@ -2,7 +2,7 @@
 
 # Deploy Versions Table
 
-The deploy admin page (`/deploy.html`) shows a 3×3 matrix at the top: rows are environments (Live, Staging, Dev), columns are repos (api, client, deploy). Each cell shows the **target** version each env is supposed to be running and a status icon comparing it against the **deployed** version.
+The deploy admin page (`/deploy.html`) shows a 2×3 matrix at the top: rows are environments (Live, Dev — the staging tier was retired in November 2026), columns are repos (api, client, deploy). Each cell shows the **target** version each env is supposed to be running and a status icon comparing it against the **deployed** version.
 
 Live URL: [play.carkedit.com/deploy.html](https://play.carkedit.com/deploy.html) (admin sign-in required)
 
@@ -12,7 +12,6 @@ The table renders inside the `carkedit-deploy` UI fragment that the host page mo
 
 ```
 Live row    →  GET https://play.carkedit.com/api/admin/deploy/versions
-Staging row →  GET https://staging.play.carkedit.com/api/admin/deploy/versions
 Dev row     →  GET https://dev.play.carkedit.com/api/admin/deploy/versions
 ```
 
@@ -21,7 +20,7 @@ Each `/versions` response is public, CORS-enabled (`Access-Control-Allow-Origin:
 ### Cell rendering
 
 Each cell shows:
-- **`#` link** — clicks through to the matching ref on GitHub. For Live/Staging (tag-based targets) this opens `https://github.com/bh679/<repo>/tree/v<version>`; for Dev (main-branch target) it opens `https://github.com/bh679/<repo>/commits/main`. Opens in a new tab.
+- **`#` link** — clicks through to the matching ref on GitHub. For Live (tag-based target) this opens `https://github.com/bh679/<repo>/tree/v<version>`; for Dev (main-branch target) it opens `https://github.com/bh679/<repo>/commits/main`. Opens in a new tab.
 - **Cell text** — the **target** version (what the env is supposed to be running)
 - **Icon** — `✓` green when deployed equals target, `⚠` yellow when a deploy is currently running for that target *or* the api row is below the client's `requiredApiVersion`, `✗` red on mismatch otherwise
 - **Hover/focus tooltip** — the **deployed** version (and ref + SHA when known), plus `client requires API ≥ x.y.z` on the api column when the client row's `requiredApiVersion` exceeds the api deployed version
@@ -57,8 +56,7 @@ The target version differs per environment:
 | Env | Target source |
 |---|---|
 | Dev | `main` branch `package.json` version (`raw.githubusercontent.com/bh679/<repo>/main/package.json`) |
-| Staging | Latest tag on the repo (`api.github.com/repos/bh679/<repo>/tags`) |
-| Live (prod) | Latest tag on the repo |
+| Live (prod) | Latest `v…` tag on the repo (legacy `vs…` staging tags are ignored) |
 
 The deploy server fetches and caches these for 5 minutes (override via `REPO_VERSION_CACHE_TTL_MS`).
 
@@ -99,7 +97,7 @@ The `versions.client.requiredApiVersion` field is `null` for client commits that
 
 `GITHUB_TOKEN` is required because the `deploy` column reads `bh679/carkedit-deploy`, which is private. Without it, the `deploy` column's `target` cell is `—`. The token also raises the GitHub rate limit from 60/hr to 5000/hr per box.
 
-See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / staging / prod.
+See [Deployment — GitHub Token](Deployment-GitHub-Token) for setup, rotation, and verification across dev / prod.
 
 ### Hostname overrides for non-prod testing
 
@@ -109,7 +107,6 @@ The host page can override the env hostnames before the fragment loads:
 <script>
   window.__cdEnvHosts = {
     prod:    'http://localhost:4520',
-    staging: 'http://localhost:4520',
     dev:     'http://localhost:4520',
   };
 </script>

@@ -4,7 +4,7 @@
 
 Dev-tier background poller inside `carkedit-deploy` that watches the currently-deployed branch for new commits and self-deploys when one lands. Closes the gap where the [`deploy.yml` GitHub Action](Deployment-GitHub-Token) fails to fire on a feature-branch push (workflow file missing on the branch, runner outage, etc.) — the dev box stays in sync with whatever branch it's tracking without a webhook ever being required.
 
-Available from `carkedit-deploy v0.20.0001` on **dev only**. Staging and prod are tag-driven and the poller is intentionally disabled there.
+Available from `carkedit-deploy v0.20.0001` on **dev only**. Prod is tag-driven and the poller is intentionally disabled there.
 
 ## How It Works
 

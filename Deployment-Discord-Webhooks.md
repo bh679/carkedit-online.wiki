@@ -4,7 +4,7 @@
 
 Three distinct Discord notification flows. Two are driven by `carkedit-deploy`; one (the newest) is driven directly by `carkedit-api`:
 
-- **Deploy-success notifications** *(carkedit-deploy)* — fire when `/api/admin/deploy/<target>` finishes a real deploy. The first success in a release window POSTs a new message; subsequent successes within the window (default 15 min) PATCH the same message to combine targets. The window is fresh per tier — see [Combined deploy notifications](#combined-deploy-notifications). Staging and dev render as team-facing embeds; **prod renders as a public player-facing announcement** — see [The public release announcement](#the-public-release-announcement-prod-only). Self-deploys (`target=deploy`) bypass the session and post a standalone embed to the dev channel.
+- **Deploy-success notifications** *(carkedit-deploy)* — fire when `/api/admin/deploy/<target>` finishes a real deploy. The first success in a release window POSTs a new message; subsequent successes within the window (default 15 min) PATCH the same message to combine targets. The window is fresh per tier — see [Combined deploy notifications](#combined-deploy-notifications). Dev renders as a team-facing embed; **prod renders as a public player-facing announcement** — see [The public release announcement](#the-public-release-announcement-prod-only). Self-deploys (`target=deploy`) bypass the session and post a standalone embed to the dev channel.
 - **PR-merge feed** *(carkedit-deploy)* — fires when a PR is merged to `main` in any of the three repos. Posts a debounced (~60s) Discord embed listing the merged PRs and an enrichment chart of recent commit activity.
 - **App-event embeds** *(carkedit-api)* — fire when a non-dev online game starts (leaves lobby), a non-dev game finishes (online via Colyseus, or local via `POST /api/carkedit/games`), or a new user account is created. See [App-event embeds](#app-event-embeds-carkedit-api).
 
@@ -42,7 +42,7 @@ This page documents the full setup on each tier — the GitHub Action workflow i
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The deploy-success flow is similar but per-tier: each box's carkedit-deploy posts to `DISCORD_WEBHOOK_LIVE` / `_STAGING` / `_DEV` depending on its own `ENV_TIER`.
+The deploy-success flow is similar but per-tier: each box's carkedit-deploy posts to `DISCORD_WEBHOOK_LIVE` / `_DEV` depending on its own `ENV_TIER`. (`DISCORD_WEBHOOK_STAGING` was removed with the staging tier in November 2026.)
 
 ### Combined deploy notifications
 
@@ -64,7 +64,7 @@ Tune via `DISCORD_SESSION_WINDOW_MS` (see the [env var table](#required-pieces))
 
 The LIVE channel is public, so the prod message is written for players rather than the team. It carries a **PLAY NOW** button and a short written story of what changed, with build versions demoted to small trailing subtext.
 
-Three things make it structurally different from the staging and dev embeds:
+Three things make it structurally different from the dev embeds:
 
 - **It is not an embed.** Discord requires the `IS_COMPONENTS_V2` message flag (`1 << 15` = `32768`) for a message carrying components, and such a message may **not** also carry `embeds`, `content`, `files` or `poll`. The whole announcement is therefore built out of components — a Container holding text, a divider, a Section with the button, and the version subtext.
 - **The request must set `?with_components=true`.** The CarkedIt webhooks are not application-owned (`application_id: null`), and Discord only accepts non-interactive components from such webhooks, only with that query param. A link button (style 5) fires no interaction, so it qualifies. This is verified behaviour, not an assumption — a probe returned Discord's stored copy with `flags: 32768` and the button intact.
@@ -97,7 +97,6 @@ The call is regenerated on each PATCH so the second repo's commits reach the pro
 | `DISCORD_WEBHOOK_DEV` env var | Each box's `/home/bitnami/server/.env-carkedit-deploy` | The dev-channel webhook URL. Powers **both** dev-tier deploy successes AND the PR-merge feed (consolidated into one env var). |
 | `DISCORD_WEBHOOK_LIVE` env var | Prod box's env file | Public production release announcement channel. Posts a Components V2 message, not an embed — see [The public release announcement](#the-public-release-announcement-prod-only). |
 | `ANTHROPIC_API_KEY` env var | **Prod box's** env file | Writes the player-facing story in the release announcement. Optional in the sense that nothing breaks without it — the announcement falls back to a templated summary. See [The release story](#the-release-story-anthropic_api_key). |
-| `DISCORD_WEBHOOK_STAGING` env var | Staging box's env file | Staging "ready for QA" channel. |
 | `GITHUB_TOKEN` env var | Each box's env file | Powers the enrichment chart + Commits (3mo) + PRs merged fields. See [Deployment — GitHub Token](Deployment-GitHub-Token). |
 | `DISCORD_SESSION_WINDOW_MS` env var (optional) | Each box's env file | How long a deploy-success message stays open for combining additional successes via PATCH. Default `900000` (15 min). See [Combined deploy notifications](#combined-deploy-notifications). |
 
@@ -106,7 +105,6 @@ The call is regenerated on each PATCH so the second repo's commits reach the pro
 | Tier | Host | SSH | Discord webhook env var(s) needed |
 |---|---|---|---|
 | Dev | `dev.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@dev.play.carkedit.com` | `DISCORD_WEBHOOK_DEV` only (no merge feed runs on this box) |
-| Staging | `staging.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@staging.play.carkedit.com` | `DISCORD_WEBHOOK_STAGING` only |
 | Live | `play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@play.carkedit.com` | `DISCORD_WEBHOOK_LIVE` **and** `DISCORD_WEBHOOK_DEV` (merge feed runs here, posts to #dev-updates). Also `ANTHROPIC_API_KEY` for the release story. |
 
 ## Initial setup
@@ -174,11 +172,10 @@ The workflow reads this as `secrets.DEPLOY_TOKEN_MERGE_NOTIFY` and sends it in t
 
 In Discord: **Server Settings → Integrations → Webhooks → New Webhook** for each channel concept. Currently three webhooks exist:
 
-| Webhook label (in Discord) | Channel | Env var on prod | Env var on dev | Env var on staging |
-|---|---|---|---|---|
-| CarkedIt Online - Dev | `#dev-updates` | `DISCORD_WEBHOOK_DEV` | `DISCORD_WEBHOOK_DEV` | — |
-| CarkedIt Online | (prod release channel) | `DISCORD_WEBHOOK_LIVE` | — | — |
-| CarkedIt Online - Staging | (staging QA channel) | — | — | `DISCORD_WEBHOOK_STAGING` |
+| Webhook label (in Discord) | Channel | Env var on prod | Env var on dev |
+|---|---|---|---|
+| CarkedIt Online - Dev | `#dev-updates` | `DISCORD_WEBHOOK_DEV` | `DISCORD_WEBHOOK_DEV` |
+| CarkedIt Online | (prod release channel) | `DISCORD_WEBHOOK_LIVE` | — |
 
 The merge feed and dev-tier deploys both use the same `DISCORD_WEBHOOK_DEV` URL — they share the #dev-updates channel.
 
@@ -218,11 +215,10 @@ pm2 logs carkedit-deploy --lines 50 --nostream | grep "discord webhooks configur
 
 Expected fields per tier:
 
-| Tier | `webhookLive` | `webhookStaging` | `webhookDev` | `ghTokenSet` |
-|---|---|---|---|---|
-| Dev | `false` | `false` | `true` | `true` |
-| Staging | `false` | `true` | `false` | `true` |
-| Live | `true` | `false` | `true` | `true` |
+| Tier | `webhookLive` | `webhookDev` | `ghTokenSet` |
+|---|---|---|---|
+| Dev | `false` | `true` | `true` |
+| Live | `true` | `true` | `true` |
 
 If any value is `false` where it should be `true`, the env file isn't being read by the running pm2 process. Check that `--update-env` was used.
 
@@ -281,7 +277,7 @@ Posts are fire-and-forget — a 5-second abort timeout, a `try/catch` at every c
 
 | Var | Where it lives | Notes |
 |---|---|---|
-| `DISCORD_APP_WEBHOOK_URL` | Each box's `/home/bitnami/server/carkedit-api/.env` | One URL per box. Dev + staging share the **CarkedIt Online - DevAPP** webhook (`#dev-updates` channel). Prod uses its own production webhook. If unset, every notify short-circuits with a `no webhook url configured; skipping discord post` debug log — no errors, no thrown exceptions. |
+| `DISCORD_APP_WEBHOOK_URL` | Each box's `/home/bitnami/server/carkedit-api/.env` | One URL per box. Dev uses the **CarkedIt Online - DevAPP** webhook (`#dev-updates` channel). Prod uses its own production webhook. If unset, every notify short-circuits with a `no webhook url configured; skipping discord post` debug log — no errors, no thrown exceptions. |
 
 The api service loads `.env` via `import "dotenv/config"` at process start, so changes need a `pm2 restart carkedit-api --update-env` to take effect.
 

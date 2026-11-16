@@ -2,7 +2,7 @@
 
 # Deployment — GitHub Token
 
-The `carkedit-deploy` service reads commits, tags, and `package.json` versions from `api.github.com` on every cache miss, and creates promotion tags on `dev` and `staging`. One of the three repos it reads — `bh679/carkedit-deploy` itself — is **private**, so the service needs a GitHub Personal Access Token (PAT) to authenticate. This page covers initial setup, rotation, and verification across the three boxes.
+The `carkedit-deploy` service reads commits, tags, and `package.json` versions from `api.github.com` on every cache miss, and creates promotion tags on `dev`. One of the three repos it reads — `bh679/carkedit-deploy` itself — is **private**, so the service needs a GitHub Personal Access Token (PAT) to authenticate. This page covers initial setup, rotation, and verification across the three boxes.
 
 ## Purpose
 
@@ -11,7 +11,7 @@ The `GITHUB_TOKEN` env var is consumed by four modules in the deploy service:
 - `src/commits.ts` — powers the [Deploy Recent Commits](Deploy-Recent-Commits) timeline.
 - `src/repo-versions.ts` — powers the `target` column of the [Deploy Versions Table](Deploy-Versions-Table).
 - `src/github-stats.ts` — powers the per-repo stats embedded in Discord merge notifications.
-- `src/tags.ts` — reads tag listings AND **creates new tag refs** for the [Deploy Promote Build](Deploy-Promote-Build) panel (the dev → staging and staging → prod buttons).
+- `src/tags.ts` — reads tag listings AND **creates new tag refs** for the [Deploy Promote Build](Deploy-Promote-Build) panel (the dev → production button).
 
 Without a valid token:
 
@@ -27,7 +27,7 @@ Without a valid token:
 | Fine-grained PAT (recommended) | Repository access: all 3 `bh679/carkedit-*` repos. Permissions: **Contents: Read and Write** | Write is required on all three repos so the Promote build panel can create `vs<version>` / `v<version>` tags. |
 | Classic PAT (fallback) | `repo` scope (full) | Works but grants more access than needed. |
 
-The token needs **Contents: Write** to create promotion tag refs from the Promote build panel. On environments that never run the promote-build flow (typically prod, since prod tags are created from staging), a read-only token still works for the existing reads — the panel will just surface a 403 per repo if anyone clicks the buttons. Set an expiry of 12 months or less and rotate before expiry.
+The token needs **Contents: Write** to create promotion tag refs from the Promote build panel. On environments that never run the promote-build flow (prod, since production tags are created from dev), a read-only token still works for the existing reads — the panel will just surface a 403 per repo if anyone clicks the buttons. Set an expiry of 12 months or less and rotate before expiry.
 
 ## Where the token lives
 
@@ -43,7 +43,6 @@ The carkedit-deploy `ecosystem.config.cjs` does **not** reference `GITHUB_TOKEN`
 | Tier | Host | SSH |
 |---|---|---|
 | Dev | `dev.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@dev.play.carkedit.com` |
-| Staging | `staging.play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@staging.play.carkedit.com` |
 | Live | `play.carkedit.com` | `ssh -i ~/.ssh/lightsail-carkedit.pem bitnami@play.carkedit.com` |
 
 ## Initial setup
@@ -68,10 +67,10 @@ Use this procedure when a token is approaching expiry, may have leaked, or has b
 
 1. **Mint a new PAT** on GitHub with the scopes from [Token type and scopes](#token-type-and-scopes). Do **not** revoke the old one yet — keep both valid through verification.
 2. **Apply on each host** with the [Initial setup](#initial-setup) snippet, using the new token value. The `sed -i` line ensures the old export is replaced rather than duplicated.
-3. **Verify** with the checks in [Verification](#verification). Confirm `"ghTokenSet":true` and `errors: {}` on all three hosts before moving on.
-4. **Revoke the old PAT** on GitHub once verification is green on dev, staging, and prod.
+3. **Verify** with the checks in [Verification](#verification). Confirm `"ghTokenSet":true` and `errors: {}` on both hosts before moving on.
+4. **Revoke the old PAT** on GitHub once verification is green on dev and prod.
 
-Tokens rotate **independently per host** — you can stage a rollout (dev first, wait a few minutes, then staging, then prod) if you want a canary.
+Tokens rotate **independently per host** — you can stage a rollout (dev first, wait a few minutes, then prod) if you want a canary.
 
 ## Verification
 
@@ -104,7 +103,6 @@ repos: ['carkedit-api', 'carkedit-deploy', 'carkedit-online']
 Open the per-tier deploy dashboard:
 
 - https://dev.play.carkedit.com/deploy
-- https://staging.play.carkedit.com/deploy
 - https://play.carkedit.com/deploy
 
 The red `carkedit-deploy: api.github.com 404 for carkedit-deploy/commits` footer should be gone, and the timeline should include commits with the `deploy` repo chip.

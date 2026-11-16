@@ -4,7 +4,7 @@
 
 Server-side FIFO queue inside `carkedit-deploy` that accepts every deploy request immediately and runs them one-at-a-time in arrival order. Replaces the previous HTTP 409 `deploy_in_flight` rejection, so the [Promote Build](Deploy-Promote-Build) panel — which fires three simultaneous workflows — succeeds on the first click for all three repos.
 
-Available from `carkedit-deploy v0.18.0000` on dev, staging, and prod.
+Available from `carkedit-deploy v0.18.0000` on dev and prod (staging was retired in November 2026).
 
 ## How It Works
 
