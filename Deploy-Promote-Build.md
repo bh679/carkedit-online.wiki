@@ -2,7 +2,7 @@
 
 # Deploy Promote Build
 
-A three-button panel on the deploy admin page that handles the **reset → tag** workflow for promoting a build from dev to staging, then staging to production. The leftmost **Reset to main** button brings the current env back to its canonical ref (main on dev, latest `vs*` on staging, latest `v*` on prod); the two tag buttons then create the `vs<version>` / `v<version>` tags. Each tag button is enabled only on the source environment for that promotion step, and the staging tag (`vs`) additionally requires the dev server to be at `main` first.
+A three-button panel on the deploy admin page that handles the **reset → tag** workflow for promoting a build. Since carkedit-deploy v0.21.0004 (November 2026) the dev server can tag **production directly** — the staging server is being retired. The older dev → staging → production path still works while the staging box exists. The leftmost **Reset to main** button brings the current env back to its canonical ref (main on dev, latest `vs*` on staging, latest `v*` on prod); the two tag buttons then create the `vs<version>` / `v<version>` tags. Each tag button is enabled only on the environments allowed to issue it, and on dev both tag buttons require the dev server to be at `main` first.
 
 Live URL: [play.carkedit.com/deploy.html](https://play.carkedit.com/deploy.html) (admin sign-in required)
 
@@ -16,13 +16,23 @@ The panel exposes three buttons, in left-to-right workflow order:
 |---|---|---|
 | **Reset to main** | every env (when the env is not at its canonical ref) | Deploys each of api/client/deploy back to the env's canonical ref — `main` branch on dev, the latest `vs*` tag on staging, the latest `v*` tag on prod. Becomes **"Already at main"** (disabled) when there's nothing to reset. |
 | **Tag for staging (vs…)** | dev only, **and only when dev is currently at `main`** | Creates `vs<version>` tags on all 3 repos at `main` HEAD. |
-| **Tag for production (v…)** | staging only | Creates `v<version>` tags on all 3 repos at `main` HEAD. |
+| **Tag for production (v…)** | dev (**only when dev is at `main`**) or staging | Asks for confirmation, then creates `v<version>` tags on all 3 repos at `main` HEAD. This deploys production immediately. |
 
 All three buttons render on every environment in a single row. Buttons that don't apply are greyed out with a tooltip explaining why, so the workflow is visible everywhere without being clickable in the wrong place.
 
-### Why the VS button is gated on "dev at main"
+### Shipping straight to production from dev
 
-Server-side, the VS tag always lands on each repo's `main` HEAD (the route reads `package.json` from `main` directly — see [Click flow](#click-flow) step 3). But if the dev server is currently running an in-flight feature branch, what you've actually been testing on the dev box is not the thing you'd be shipping. So the UI now refuses to tag for staging until **api, client, and deploy are all deployed at the `main` branch** on dev — the same readiness check that powers the Reset button. The tooltip names the offending repos: e.g. _"Reset dev to main first — api not at main"_. The typical workflow is: click **Reset to main**, wait for the chain to complete (it deploys api → client → deploy in order; see [Deploy Concurrent Deploys](Deploy-Concurrent-Deploys)), then **Tag for staging** lights up.
+The staging server is being retired, so production releases now go dev → production in one step:
+
+1. On the dev deploy dashboard, click **Reset to main** if dev is running a feature branch, and wait for it to finish.
+2. Click **Tag for production (v…)**.
+3. Confirm the dialog: _"Ship main HEAD to PRODUCTION now?"_. Cancel sends nothing.
+
+The `v<version>` tags fire each repo's `deploy-production.yml` straight away. There is no staging or QA stop in between, which is why the button asks for confirmation.
+
+### Why the tag buttons are gated on "dev at main"
+
+Server-side, the VS tag always lands on each repo's `main` HEAD (the route reads `package.json` from `main` directly — see [Click flow](#click-flow) step 3). But if the dev server is currently running an in-flight feature branch, what you've actually been testing on the dev box is not the thing you'd be shipping. So on dev the UI refuses to create either tag until **api, client, and deploy are all deployed at the `main` branch** on dev — the same readiness check that powers the Reset button. The tooltip names the offending repos: e.g. _"Reset dev to main first — api not at main"_. The typical workflow is: click **Reset to main**, wait for the chain to complete (it deploys api → client → deploy in order; see [Deploy Concurrent Deploys](Deploy-Concurrent-Deploys)), then **Tag for staging** and **Tag for production** light up.
 
 ### Tag naming
 
@@ -36,7 +46,7 @@ The three repos can carry different versions in a single batch — the api might
 ### Click flow
 
 1. The button POSTs to `/api/admin/deploy/tag?kind=vs|v`, authenticated with the same bearer token the deploy endpoints use.
-2. The server checks `ENV_TIER` matches the requested tag kind (vs requires dev, v requires staging) — 403 `env_mismatch` otherwise. The server is the trust boundary; the disabled button is UX only.
+2. The server checks `ENV_TIER` matches the requested tag kind (vs requires dev; v requires dev or staging; prod can create neither) — 403 `env_mismatch` otherwise. The server is the trust boundary; the disabled button is UX only.
 3. For each of the 3 repos in parallel, the server reads `main` HEAD SHA + `package.json` version and POSTs to `https://api.github.com/repos/bh679/<repo>/git/refs` to create `refs/tags/<prefix><version>` at that SHA.
 4. The panel renders a per-repo result list (`✓ api: vs0.02.0006`, `✗ online: github 422: Reference already exists`, etc.) and refreshes the existing Tags panel + Versions table.
 
@@ -52,7 +62,7 @@ So this panel only writes git refs — the version-coupling contract travels wit
 
 ## Screenshots
 
-![Promote build panel on dev — only "Tag for staging" enabled](images/deploy-promote-build-dev-2026-05.png)
+![Promote build panel on dev, May 2026 (before dev could tag production) — only "Tag for staging" enabled](images/deploy-promote-build-dev-2026-05.png)
 
 ![Promote build panel on staging — only "Tag for production" enabled](images/deploy-promote-build-staging-2026-05.png)
 
@@ -62,9 +72,9 @@ So this panel only writes git refs — the version-coupling contract travels wit
 
 | Source env | Reset to main | Tag for staging (vs…) | Tag for production (v…) |
 |---|---|---|---|
-| dev | resets to `main` branch | enabled **only when dev is at main** — otherwise "Reset dev to main first — &lt;repos&gt; not at main" | disabled — "Only available on the staging server" |
+| dev | resets to `main` branch | enabled **only when dev is at main** — otherwise "Reset dev to main first — &lt;repos&gt; not at main" | enabled **only when dev is at main**, after a confirm dialog |
 | staging | resets to latest `vs*` tag | disabled — "Only available on the dev server" | enabled |
-| prod | resets to latest `v*` tag | disabled — "Only available on the dev server" | disabled — "Only available on the staging server" |
+| prod | resets to latest `v*` tag | disabled — "Only available on the dev server" | disabled — "Only available on the dev or staging server" |
 
 ## Technical Notes
 
